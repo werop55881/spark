@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [3.1.0] - 2026-12-20
 
+_Turn any idea into a working mini web app._
+
 ### Added
 - Bring ideas to life: the ⚡ button on a board card builds a small working HTML
   prototype of the idea and previews it in a sandboxed iframe. Prototypes are
@@ -18,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [3.0.0] - 2026-12-20
 
+_Expand one idea into a structured plan._
+
 ### Added
 - Develop idea: the ✎ button on a board card expands an idea into a structured
   development - punchier name, elevator pitch, audience, strengths, critique,
@@ -26,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [2.2.2] - 2026-12-20
 
+_A knockout tournament to crown the best idea._
+
 ### Added
 - Idea Tournament: select 2+ ideas on the board and knock them out in pairs
   until one champion is left. Shows the round/match progress and lets you copy
@@ -33,11 +39,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [2.1.2] - 2026-12-20
 
+_Fuse two ideas into one._
+
 ### Added
 - Remix: select two ideas on the board and fuse them into one new idea, which
   is added to the board. Works in the desktop app and on the web (`/api/remix`).
 
 ## [2.0.2] - 2026-12-20
+
+_Board deletes update instantly, and buttons pop when clicked._
 
 ### Added
 - Small pop animation when clicking buttons.
@@ -49,11 +59,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [2.0.1] - 2026-12-20
 
+_The board actually opens._
+
 ### Fixed
 - The Board view crashed on open (`#chat-view` was missing), so pinned ideas
   never appeared. Pinning itself already worked and saved the ideas.
 
 ## [2.0.0] - 2026-12-20
+
+_Ideas get a home: a four-column board._
 
 ### Added
 - Idea Board: pin ideas from any chat (📌 on the card, or right-click → Pin to
@@ -65,6 +79,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [1.5.2] - 2026-12-20
 
+_The topic field is back on the card for new chats._
+
 ### Fixed
 - The topic field is back on the controls card when starting a new chat: the
   input now lives in the card for new chats and docks to the bottom composer
@@ -72,11 +88,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [1.5.1] - 2026-12-19
 
+_Chat-style layout: composer at the bottom._
+
 ### Changed
 - The message composer now sits at the bottom of the window, chat-style; the
   controls card is only shown when starting a new chat.
 
 ## [1.5.0] - 2026-12-19
+
+_A pile of small conveniences._
 
 ### Added
 - Quality-of-life batch:
@@ -91,6 +111,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [1.4.0] - 2026-12-19
 
+_Threads: chats with follow-up messages._
+
 ### Added
 - Multiple chats: every generation is a chat thread listed in the sidebar, with
   a "＋ New" button, and follow-up messages that keep the conversation context
@@ -104,6 +126,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [1.3.3] - 2026-12-19
 
+_Model suggestions and clearer model errors._
+
 ### Fixed
 - Model errors now explain how to fix them: after a successful connection test
   the Model field suggests the provider's real model ids, and a "model does not
@@ -111,11 +135,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [1.3.2] - 2026-12-19
 
+_Provider URL reconciliation on test and save._
+
 ### Fixed
 - Provider auto-fill now also runs when testing or saving, so an already-saved
   `gsk_` key with an OpenAI Base URL is corrected even if the key is not retyped.
 
 ## [1.3.1] - 2026-12-19
+
+_Clearer connection errors and Groq auto-fill._
 
 ### Fixed
 - Test connection with a Groq key no longer fails with a bare "HTTP 401 from /models":
@@ -125,6 +153,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [1.3.0] - 2026-12-19
 
+_More settings, a creativity slider and a light theme._
+
 ### Added
 - Settings: default idea count, flavor and tone; streaming on/off; history limit;
   open data folder; clear history.
@@ -132,6 +162,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 - Light theme toggle next to the Settings button.
 
 ## [1.2.1] - 2026-12-19
+
+_Tidy the project: store module, tests, license, metadata._
 
 ### Added
 - Build archive: `npm run dist` keeps a copy of every exe in `releases/`.
@@ -143,6 +175,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
   window and IPC wiring.
 
 ## [1.2.0] - 2026-12-19
+
+_Right-click menus everywhere._
 
 ### Added
 - Right-click context menus:
@@ -173,6 +207,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 - Web streaming could duplicate ideas when the model response ended with a newline.
 
 ## [1.0.0] - 2026-12-19
+
+_The first release: an LLM idea generator for desktop._
 
 ### Added
 - Electron desktop app with a native window.
