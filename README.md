@@ -5,11 +5,15 @@ and the same UI runs as a website.
 
 ## Features
 
-- Streaming ideas that appear as the model writes them
-- History sidebar with favorites
-- Reroll a single idea
-- Idea flavors: startup, story seed, product, game concept, names
-- Export as Markdown / JSON, or copy all
+- Chat threads with follow-ups; ideas stream in as the model writes them
+- Idea Board: pin ideas, move them through Spark → Exploring → Building → Parked,
+  with tags, search, notes and drag-and-drop
+- Remix two ideas, run a knockout tournament, or develop an idea into a full plan
+- Build a small working HTML prototype of an idea and preview it safely
+- Multiple provider profiles with API keys encrypted by the OS
+- Chats sidebar with favorites, smart titles, undo, inline editing and search
+- Export as Markdown / JSON / HTML; back up or import all data
+- Light and dark themes, a resizable sidebar and right-click menus
 - Works with any OpenAI-compatible endpoint (OpenAI, Groq, Together, Ollama…)
 
 ## Desktop app

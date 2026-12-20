@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.5.1] - 2026-12-20
+
+_A polish pass._
+
+### Added
+- `aria-label`s on icon-only buttons, a web favicon, and `.gitattributes` for
+  consistent line endings.
+
+### Changed
+- Focus rings, themed scrollbars, keyboard-reachable card actions, and toasts
+  moved to the bottom-right corner so they no longer cover the composer.
+- README feature list and architecture notes brought up to date.
+
+### Fixed
+- Enter no longer sends a message while an IME composition is active.
+- Removed the unused `openLink` bridge.
+
 ## [3.5.0] - 2026-12-20
 
 _Drag to fit._

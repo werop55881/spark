@@ -633,10 +633,6 @@ ipcMain.handle('export:save', async (_e, { format, content, suggestedName }) => 
   }
 });
 
-ipcMain.handle('link:open', (_e, url) => {
-  if (/^https?:\/\//i.test(url)) shell.openExternal(url);
-});
-
 // ---------- Context menus ----------
 ipcMain.handle('menu:show', (event, payload = {}) => {
   const win = BrowserWindow.fromWebContents(event.sender);

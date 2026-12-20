@@ -39,6 +39,5 @@ contextBridge.exposeInMainWorld('api', {
   showContextMenu: (payload) => ipcRenderer.invoke('menu:show', payload),
   onMenuAction: (cb) => {
     ipcRenderer.on('menu:action', (_e, data) => cb(data));
-  },
-  openLink: (url) => ipcRenderer.invoke('link:open', url)
+  }
 });

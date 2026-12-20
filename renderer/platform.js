@@ -435,7 +435,6 @@
       a.click();
       URL.revokeObjectURL(a.href);
       return { ok: true };
-    },
-    openLink: (url) => window.open(url, '_blank', 'noopener')
+    }
   };
 })();

@@ -35,9 +35,9 @@ function boardCardEl(item) {
     <div class="board-card-head">
       <h4>${esc(item.idea.title)}</h4>
       <div class="board-card-tools">
-        <button class="icon-btn" data-develop title="Develop this idea">✎</button>
-        <button class="icon-btn" data-build title="Build a prototype">⚡</button>
-        <button class="icon-btn" data-del title="Remove from board">×</button>
+        <button class="icon-btn" data-develop title="Develop this idea" aria-label="Develop this idea">✎</button>
+        <button class="icon-btn" data-build title="Build a prototype" aria-label="Build a prototype">⚡</button>
+        <button class="icon-btn" data-del title="Remove from board" aria-label="Remove from board">×</button>
       </div>
     </div>
     <p class="board-pitch">${esc(item.idea.pitch)}</p>

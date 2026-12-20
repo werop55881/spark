@@ -27,5 +27,8 @@ document.addEventListener('keydown', (e) => {
   setupSidebarResize();
   const last = state.lastChatId ? chats.find((c) => c.id === state.lastChatId) : null;
   if (last) loadChat(last);
-  else renderChat(null);
+  else {
+    renderChat(null);
+    els.topic.focus();
+  }
 })();

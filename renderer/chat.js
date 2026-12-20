@@ -11,9 +11,9 @@ function cardEl(idea, messageIndex, ideaIndex) {
     <div class="card-head">
       <h3>${esc(idea.title)}</h3>
       <div class="card-tools">
-        <button class="icon-btn star ${idea.favorite ? 'on' : ''}" data-act="star" title="Favorite">${idea.favorite ? '★' : '☆'}</button>
-        <button class="icon-btn" data-act="pin" title="Pin to board">📌</button>
-        <button class="icon-btn" data-act="reroll" title="Reroll this idea">⟳</button>
+        <button class="icon-btn star ${idea.favorite ? 'on' : ''}" data-act="star" title="Favorite" aria-label="Favorite">${idea.favorite ? '★' : '☆'}</button>
+        <button class="icon-btn" data-act="pin" title="Pin to board" aria-label="Pin to board">📌</button>
+        <button class="icon-btn" data-act="reroll" title="Reroll this idea" aria-label="Reroll this idea">⟳</button>
       </div>
     </div>
     <p>${esc(idea.pitch)}</p>
@@ -301,7 +301,7 @@ async function send() {
 
 els.generateBtn.addEventListener('click', send);
 els.topic.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     send();
   }
@@ -366,7 +366,7 @@ function renderHistory() {
         <span class="history-topic">${esc(entry.title)}</span>
         <span class="history-meta">${shortDate(entry.updatedAt || entry.createdAt)} · ${ideas.length} ideas${favCount ? ` · ★ ${favCount}` : ''}</span>
       </div>
-      <button class="icon-btn history-del" data-del="${entry.id}" title="Delete">×</button>
+      <button class="icon-btn history-del" data-del="${entry.id}" title="Delete" aria-label="Delete chat">×</button>
     `;
     els.historyList.appendChild(item);
   }

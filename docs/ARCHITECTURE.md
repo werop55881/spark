@@ -32,11 +32,12 @@ order from `renderer/index.html`:
 
 1. `platform.js` - defines `window.api` on the web (no-op in Electron)
 2. `app.js` - element references (`els`), shared state, helpers
-3. `settings.js` - provider config, theme, connection test
-4. `chat.js` - idea cards, sending, streaming, sidebar, export
-5. `board.js` - board columns, drag-and-drop, remix, tournament
-6. `dialogs.js` - develop and prototype dialogs
-7. `init.js` - keyboard shortcuts and startup
+3. `settings.js` - preferences, theme, data import/export
+4. `providers.js` - the Providers tab (API profiles, connection test)
+5. `chat.js` - idea cards, sending, streaming, sidebar, export
+6. `board.js` - board columns, drag-and-drop, remix, tournament
+7. `dialogs.js` - develop and prototype dialogs
+8. `init.js` - keyboard shortcuts and startup
 
 Functions may be used across files even when declared in another one; `init.js`
 runs last, after every listener is registered.
@@ -54,10 +55,10 @@ Stored in Electron's `userData` folder (`%APPDATA%\Spark` on Windows):
 
 | File | Contents |
 | ---- | -------- |
-| `config.json` | API settings, defaults, streaming, history limit, theme |
+| `config.json` | Provider profiles (API keys OS-encrypted), defaults, streaming, history limit, theme, house style |
 | `history.json` | Chat threads (`messages` with ideas) |
-| `board.json` | Pinned ideas with status, notes, development, prototype |
-| `state.json` | Window bounds, last opened chat |
+| `board.json` | Pinned ideas with status, notes, tags, development, prototype |
+| `state.json` | Window bounds, sidebar width, last opened chat |
 
 Web builds keep chats, board and settings in `localStorage`.
 
