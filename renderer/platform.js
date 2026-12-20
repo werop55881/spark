@@ -4,6 +4,24 @@
   if (window.api) return;
 
   const key = 'spark.history';
+  const configKey = 'spark.config';
+  const DEFAULT_CONFIG = {
+    baseUrl: '',
+    apiKey: '',
+    model: '',
+    defaults: { count: 5, flavor: 'any', tone: '' },
+    streaming: true,
+    historyLimit: 200,
+    theme: 'dark'
+  };
+  const readConfig = () => {
+    try {
+      const cfg = JSON.parse(localStorage.getItem(configKey)) || {};
+      return { ...DEFAULT_CONFIG, ...cfg, defaults: { ...DEFAULT_CONFIG.defaults, ...(cfg.defaults || {}) } };
+    } catch {
+      return { ...DEFAULT_CONFIG };
+    }
+  };
   const readH = () => {
     try {
       return JSON.parse(localStorage.getItem(key)) || [];
@@ -11,7 +29,7 @@
       return [];
     }
   };
-  const writeH = (h) => localStorage.setItem(key, JSON.stringify(h.slice(0, 200)));
+  const writeH = (h) => localStorage.setItem(key, JSON.stringify(h.slice(0, readConfig().historyLimit || 200)));
   const uuid = () =>
     (crypto.randomUUID && crypto.randomUUID()) ||
     `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -71,8 +89,11 @@
 
   window.api = {
     version: async () => 'web',
-    getConfig: async () => ({ baseUrl: '(managed by the server)', apiKey: '', model: '(managed by the server)' }),
-    setConfig: async () => true,
+    getConfig: async () => readConfig(),
+    setConfig: async (cfg) => {
+      localStorage.setItem(configKey, JSON.stringify(cfg));
+      return true;
+    },
     testConnection: async () => ({ ok: false, error: 'Configure the server with SPARK_API_KEY / SPARK_MODEL.' }),
     generate: streamGenerate,
     reroll: async (payload) => {

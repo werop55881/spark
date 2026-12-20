@@ -92,7 +92,7 @@ async function handleGenerate(req, res) {
   try {
     const full = await callLLM(cfg, {
       messages: buildPrompt(options),
-      temperature: 0.9,
+      temperature: Number(options.temperature) || 0.9,
       stream: true,
       onDelta
     });

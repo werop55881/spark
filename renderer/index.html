@@ -14,6 +14,7 @@
       </div>
       <div class="topbar-actions">
         <span id="version" class="version"></span>
+        <button id="theme-btn" class="icon-btn theme-btn" title="Toggle light/dark theme">🌙</button>
         <button id="settings-btn" class="ghost-btn" title="Settings">⚙ Settings</button>
       </div>
     </header>
@@ -76,6 +77,13 @@
             <input id="constraints" type="text" placeholder="low budget, one weekend, no screen…" />
           </div>
 
+          <div class="control">
+            <label class="field-label" for="creativity">
+              Creativity <span id="creativity-value" class="muted">balanced</span>
+            </label>
+            <input id="creativity" type="range" min="0" max="100" value="50" />
+          </div>
+
           <button id="generate-btn" class="primary-btn">
             <span class="btn-label">Generate ideas</span>
             <span class="spinner" hidden></span>
@@ -110,6 +118,57 @@
 
         <label class="field-label" for="cfg-key">API key</label>
         <input id="cfg-key" type="password" placeholder="sk-…" autocomplete="off" />
+
+        <h3 class="settings-sub">Defaults</h3>
+        <div class="row">
+          <div class="control">
+            <label class="field-label" for="cfg-count">Ideas</label>
+            <select id="cfg-count">
+              <option>3</option>
+              <option>5</option>
+              <option>8</option>
+              <option>10</option>
+            </select>
+          </div>
+          <div class="control">
+            <label class="field-label" for="cfg-flavor">Flavor</label>
+            <select id="cfg-flavor">
+              <option value="any">Anything</option>
+              <option value="startup">Startup / business</option>
+              <option value="story">Story seed</option>
+              <option value="product">Product</option>
+              <option value="game">Game concept</option>
+              <option value="name">Names</option>
+            </select>
+          </div>
+          <div class="control">
+            <label class="field-label" for="cfg-tone">Tone</label>
+            <select id="cfg-tone">
+              <option value="">Any</option>
+              <option>Playful</option>
+              <option>Practical</option>
+              <option>Wild &amp; weird</option>
+              <option>Cozy</option>
+              <option>Bold / contrarian</option>
+            </select>
+          </div>
+        </div>
+
+        <h3 class="settings-sub">Behavior</h3>
+        <label class="check">
+          <input id="cfg-streaming" type="checkbox" checked />
+          Stream ideas as they are generated
+        </label>
+        <div class="row">
+          <div class="control">
+            <label class="field-label" for="cfg-history-limit">History limit</label>
+            <input id="cfg-history-limit" type="number" min="10" max="1000" step="10" />
+          </div>
+        </div>
+        <div class="row">
+          <button id="open-data" type="button" class="ghost-btn small">Open data folder</button>
+          <button id="clear-data" type="button" class="ghost-btn small danger">Clear history</button>
+        </div>
 
         <div class="dialog-actions">
           <button id="test-conn" type="button" class="ghost-btn">Test connection</button>

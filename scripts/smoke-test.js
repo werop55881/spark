@@ -68,10 +68,27 @@ async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-store-'));
   const store = createStore(path.join(tmp, 'app'));
   assert.strictEqual(store.readConfig().model, 'gpt-4o-mini');
-  store.writeConfig({ baseUrl: 'http://x/v1', apiKey: 'k', model: 'm' });
-  assert.strictEqual(store.readConfig().model, 'm');
+  store.writeConfig({
+    baseUrl: 'http://x/v1',
+    apiKey: 'k',
+    model: 'm',
+    theme: 'light',
+    streaming: false,
+    defaults: { count: 8, flavor: 'game' },
+    historyLimit: 50
+  });
+  const written = store.readConfig();
+  assert.strictEqual(written.model, 'm');
+  assert.strictEqual(written.theme, 'light');
+  assert.strictEqual(written.streaming, false);
+  assert.strictEqual(written.defaults.count, 8);
+  assert.strictEqual(written.defaults.flavor, 'game');
+  assert.strictEqual(written.defaults.tone, '');
+  assert.strictEqual(written.historyLimit, 50);
   store.writeHistory([{ id: 'a', ideas: [] }]);
   assert.strictEqual(store.readHistory()[0].id, 'a');
+  store.writeHistory([{ id: 'a' }, { id: 'b' }], 1);
+  assert.strictEqual(store.readHistory().length, 1);
   const oldDir = path.join(tmp, 'old');
   fs.mkdirSync(oldDir, { recursive: true });
   fs.writeFileSync(path.join(oldDir, 'config.json'), JSON.stringify({ apiKey: 'legacy' }));

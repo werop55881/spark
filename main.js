@@ -41,7 +41,7 @@ async function generate(options, onIdea) {
 
   const full = await callLLM(cfg, {
     messages: buildPrompt(options),
-    temperature: 0.9,
+    temperature: Number(options.temperature) || 0.9,
     stream: true,
     onDelta
   });
@@ -59,7 +59,7 @@ async function generate(options, onIdea) {
   };
   const history = store.readHistory();
   history.unshift(entry);
-  store.writeHistory(history);
+  store.writeHistory(history, store.readConfig().historyLimit);
 
   return { ideas: entry.ideas, historyId: entry.id };
 }
@@ -97,6 +97,7 @@ ipcMain.handle('config:test', async () => {
   }
 });
 ipcMain.handle('app:version', () => app.getVersion());
+ipcMain.handle('app:open-data-folder', () => shell.openPath(store.dir));
 
 // ---------- IPC: ideas ----------
 ipcMain.handle('ideas:generate', async (event, options) => {

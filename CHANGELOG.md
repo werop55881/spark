@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-19
+
+### Added
+- Settings: default idea count, flavor and tone; streaming on/off; history limit;
+  open data folder; clear history.
+- Creativity slider on the main panel (maps to the LLM temperature).
+- Light theme toggle next to the Settings button.
+
 ## [1.2.1] - 2026-12-19
 
 ### Added

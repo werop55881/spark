@@ -21,11 +21,21 @@ const els = {
   saveMd: $('#save-md'),
   saveJson: $('#save-json'),
   version: $('#version'),
+  themeBtn: $('#theme-btn'),
   settingsBtn: $('#settings-btn'),
   settingsDialog: $('#settings-dialog'),
   cfgBase: $('#cfg-base'),
   cfgModel: $('#cfg-model'),
   cfgKey: $('#cfg-key'),
+  cfgCount: $('#cfg-count'),
+  cfgFlavor: $('#cfg-flavor'),
+  cfgTone: $('#cfg-tone'),
+  cfgStreaming: $('#cfg-streaming'),
+  cfgHistoryLimit: $('#cfg-history-limit'),
+  openData: $('#open-data'),
+  clearData: $('#clear-data'),
+  creativity: $('#creativity'),
+  creativityValue: $('#creativity-value'),
   saveSettings: $('#save-settings'),
   testConn: $('#test-conn'),
   connStatus: $('#conn-status')
@@ -85,10 +95,41 @@ async function loadConfig() {
   config = await window.api.getConfig();
 }
 
+function applyTheme(theme) {
+  const light = theme === 'light';
+  document.body.classList.toggle('light', light);
+  els.themeBtn.textContent = light ? '☀' : '🌙';
+}
+
+function applyDefaults() {
+  const d = config.defaults || {};
+  if (d.count) els.count.value = String(d.count);
+  if (d.flavor) els.flavor.value = d.flavor;
+  els.tone.value = d.tone || '';
+}
+
+function temperature() {
+  return Math.round((0.2 + (Number(els.creativity.value) / 100)) * 100) / 100;
+}
+
+function syncCreativity() {
+  const v = Number(els.creativity.value);
+  els.creativityValue.textContent = v < 25 ? 'tame' : v < 75 ? 'balanced' : 'wild';
+}
+
+async function persistConfig() {
+  await window.api.setConfig(config);
+}
+
 function fillSettingsForm() {
   els.cfgBase.value = config.baseUrl || '';
   els.cfgModel.value = config.model || '';
   els.cfgKey.value = config.apiKey || '';
+  els.cfgCount.value = String(config.defaults?.count || 5);
+  els.cfgFlavor.value = config.defaults?.flavor || 'any';
+  els.cfgTone.value = config.defaults?.tone || '';
+  els.cfgStreaming.checked = config.streaming !== false;
+  els.cfgHistoryLimit.value = config.historyLimit || 200;
   els.connStatus.textContent = '';
   els.connStatus.className = 'conn-status';
 }
@@ -101,26 +142,55 @@ els.settingsBtn.addEventListener('click', () => {
 els.saveSettings.addEventListener('click', async (e) => {
   e.preventDefault();
   config = {
+    ...config,
     baseUrl: els.cfgBase.value.trim() || 'https://api.openai.com/v1',
     model: els.cfgModel.value.trim() || 'gpt-4o-mini',
-    apiKey: els.cfgKey.value.trim()
+    apiKey: els.cfgKey.value.trim(),
+    defaults: {
+      count: Number(els.cfgCount.value) || 5,
+      flavor: els.cfgFlavor.value,
+      tone: els.cfgTone.value
+    },
+    streaming: els.cfgStreaming.checked,
+    historyLimit: Math.min(Math.max(Number(els.cfgHistoryLimit.value) || 200, 10), 1000)
   };
-  await window.api.setConfig(config);
+  await persistConfig();
+  applyTheme(config.theme);
   els.settingsDialog.close();
 });
+
+els.themeBtn.addEventListener('click', async () => {
+  config.theme = config.theme === 'light' ? 'dark' : 'light';
+  applyTheme(config.theme);
+  await persistConfig();
+});
+
+els.creativity.addEventListener('input', syncCreativity);
 
 els.testConn.addEventListener('click', async () => {
   els.connStatus.textContent = 'Testing…';
   els.connStatus.className = 'conn-status';
   config = {
+    ...config,
     baseUrl: els.cfgBase.value.trim() || 'https://api.openai.com/v1',
     model: els.cfgModel.value.trim() || 'gpt-4o-mini',
     apiKey: els.cfgKey.value.trim()
   };
-  await window.api.setConfig(config);
+  await persistConfig();
   const res = await window.api.testConnection();
   els.connStatus.textContent = res.ok ? (res.message || 'OK') : res.error || 'Failed';
   els.connStatus.className = `conn-status ${res.ok ? 'ok' : 'bad'}`;
+});
+
+els.openData.addEventListener('click', () => {
+  if (window.api.openDataFolder) window.api.openDataFolder();
+});
+
+els.clearData.addEventListener('click', async () => {
+  await window.api.history.clear();
+  historyEntries = [];
+  currentHistoryId = null;
+  renderHistory();
 });
 
 // ---------- Cards ----------
@@ -280,6 +350,7 @@ function setupContextMenus() {
 
 // ---------- Generate ----------
 window.api.onIdea(({ idea }) => {
+  if (config && config.streaming === false) return;
   ideas.push(idea);
   appendIdea(idea, ideas.length - 1);
 });
@@ -306,7 +377,8 @@ async function generate() {
     tone: els.tone.value,
     audience: els.audience.value.trim(),
     constraints: els.constraints.value.trim(),
-    flavor: els.flavor.value
+    flavor: els.flavor.value,
+    temperature: temperature()
   });
 
   setLoading(false);
@@ -446,6 +518,10 @@ els.saveJson.addEventListener('click', () => {
   const v = await window.api.version();
   els.version.textContent = v ? `v${v}` : '';
   await loadConfig();
+  applyTheme(config.theme);
+  applyDefaults();
+  syncCreativity();
+  if (!window.api.openDataFolder) els.openData.hidden = true;
   await refreshHistory();
   setupContextMenus();
   els.results.innerHTML = '<p class="empty-state">Type a topic and hit Generate ✦</p>';

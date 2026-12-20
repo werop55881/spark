@@ -5,6 +5,7 @@
   --border: #2a3240;
   --text: #e8edf4;
   --muted: #8b97a8;
+  --text-soft: #c3ccd9;
   --accent: #f5b942;
   --accent-2: #ffd977;
   --danger: #ff6b6b;
@@ -32,6 +33,25 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* Light theme overrides */
+body.light {
+  --bg: #f4f5f8;
+  --panel: #ffffff;
+  --panel-2: #eef0f4;
+  --border: #d8dde6;
+  --text: #1b2230;
+  --muted: #66707f;
+  --text-soft: #3a4353;
+  --accent: #d99a17;
+  --accent-2: #f0b83a;
+  --danger: #d64545;
+  --ok: #1f9d68;
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(245, 185, 66, 0.18), transparent 60%),
+    radial-gradient(700px 400px at -10% 110%, rgba(120, 160, 255, 0.1), transparent 60%),
+    var(--bg);
 }
 
 /* ---------- Top bar ---------- */
@@ -245,6 +265,30 @@ textarea {
   resize: vertical;
 }
 
+input[type='range'] {
+  padding: 0;
+  background: transparent;
+  border: none;
+  accent-color: var(--accent);
+  width: 100%;
+  cursor: pointer;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.check input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+
 /* ---------- Buttons ---------- */
 .primary-btn {
   background: linear-gradient(180deg, var(--accent-2), var(--accent));
@@ -429,7 +473,7 @@ textarea {
 
 .idea-card p {
   margin: 0;
-  color: #c3ccd9;
+  color: var(--text-soft);
   line-height: 1.5;
   font-size: 14px;
 }
@@ -521,6 +565,19 @@ dialog::backdrop {
   font-size: 13px;
   margin: 0 0 8px;
   line-height: 1.45;
+}
+
+.settings-sub {
+  margin: 14px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+}
+
+.theme-btn {
+  font-size: 15px;
 }
 
 .dialog-actions {
