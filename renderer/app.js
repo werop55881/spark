@@ -108,6 +108,7 @@ function slug(str) {
 }
 
 function toast(message, kind = 'info') {
+  if (!els.toasts) return;
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
   el.textContent = message;
@@ -396,6 +397,16 @@ els.results.addEventListener('click', (e) => {
   const raw = card.dataset.msg;
   const messageIndex = raw === 'pending' ? 'pending' : Number(raw);
   dispatchCardAction(btn.dataset.act, messageIndex, Number(card.dataset.idea), btn);
+});
+
+// Little pop animation on every button click.
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  btn.classList.remove('clicked');
+  void btn.offsetWidth; // restart the animation
+  btn.classList.add('clicked');
+  btn.addEventListener('animationend', () => btn.classList.remove('clicked'), { once: true });
 });
 
 // ---------- Context menus ----------

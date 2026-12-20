@@ -567,6 +567,31 @@ input[type='range'] {
   background: rgba(255, 255, 255, 0.03);
 }
 
+/* Click feedback */
+button {
+  transition: transform 0.08s ease, filter 0.15s, border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+button:active {
+  transform: scale(0.94);
+}
+
+@keyframes btn-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+button.clicked {
+  animation: btn-pop 0.25s ease;
+}
+
 .ghost-btn.small {
   padding: 5px 10px;
   font-size: 12px;

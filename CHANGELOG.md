@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-20
+
+### Added
+- Small pop animation when clicking buttons.
+
+### Fixed
+- Removing an idea from the board updates the board immediately. The toast
+  container was declared after the scripts, so `toast()` crashed after every
+  action and skipped the refresh that followed it.
+
 ## [2.0.1] - 2026-12-20
 
 ### Fixed
