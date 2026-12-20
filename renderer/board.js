@@ -16,6 +16,11 @@ async function switchView(view) {
   els.viewChats.classList.toggle('active', currentView === 'chats');
   els.viewBoard.classList.toggle('active', currentView === 'board');
   els.viewProviders.classList.toggle('active', currentView === 'providers');
+  const shown =
+    currentView === 'chats' ? els.chatView : currentView === 'board' ? els.boardView : els.providersView;
+  shown.classList.remove('view-enter');
+  void shown.offsetWidth; // restart the animation
+  shown.classList.add('view-enter');
   if (currentView === 'board') await loadBoard();
   else if (currentView === 'providers') renderProviders();
 }
@@ -69,6 +74,7 @@ function renderBoard() {
   els.boardCount.textContent = query
     ? `${boardItems.filter(matches).length} of ${boardItems.length} ideas`
     : `${boardItems.length} idea${boardItems.length === 1 ? '' : 's'}`;
+  let shownIndex = 0;
   for (const status of BOARD_STATUSES) {
     const items = boardItems.filter((it) => it.status === status.key && matches(it));
     const col = document.createElement('div');
@@ -83,7 +89,11 @@ function renderBoard() {
     `;
     const body = col.querySelector('.board-column-body');
     if (!items.length) body.innerHTML = '<p class="board-empty">Drop ideas here</p>';
-    for (const item of items) body.appendChild(boardCardEl(item));
+    for (const item of items) {
+      const card = boardCardEl(item);
+      card.style.animationDelay = `${Math.min(shownIndex++ * 30, 300)}ms`;
+      body.appendChild(card);
+    }
     els.boardColumns.appendChild(col);
   }
   const ids = new Set(boardItems.map((it) => it.id));

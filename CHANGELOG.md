@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.5.2] - 2026-12-20
+
+_Smoother everywhere._
+
+### Changed
+- Motion pass: view transitions between Chats/Board/Providers, dialog entrance
+  animations, hover lift on idea and board cards, staggered board cards, a star
+  pop, and smooth scrolling - all disabled when the OS asks for reduced motion.
+
 ## [3.5.1] - 2026-12-20
 
 _A polish pass._
