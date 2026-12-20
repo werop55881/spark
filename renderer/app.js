@@ -141,6 +141,7 @@ els.settingsBtn.addEventListener('click', () => {
 
 els.saveSettings.addEventListener('click', async (e) => {
   e.preventDefault();
+  reconcileProvider();
   config = {
     ...config,
     baseUrl: els.cfgBase.value.trim() || 'https://api.openai.com/v1',
@@ -167,9 +168,9 @@ els.themeBtn.addEventListener('click', async () => {
 
 els.creativity.addEventListener('input', syncCreativity);
 
-// Fill in the matching provider URL when a recognizable key is pasted and the
-// Base URL is still empty or on a different provider's default.
-els.cfgKey.addEventListener('input', () => {
+// Fill in the matching provider URL when a recognizable key and a different
+// provider's Base URL are combined. Returns a note when it changed something.
+function reconcileProvider() {
   const key = els.cfgKey.value.trim();
   const base = els.cfgBase.value.trim();
   const onOpenAI = !base || /^https?:\/\/api\.openai\.com/.test(base);
@@ -179,14 +180,21 @@ els.cfgKey.addEventListener('input', () => {
     if (!els.cfgModel.value || els.cfgModel.value === 'gpt-4o-mini') {
       els.cfgModel.value = 'llama-3.3-70b-versatile';
     }
-  } else if (key.startsWith('sk-') && !key.startsWith('sk-ant') && onGroq) {
+    return 'Base URL switched to Groq to match the gsk_ key.';
+  }
+  if (key.startsWith('sk-') && !key.startsWith('sk-ant') && onGroq) {
     els.cfgBase.value = 'https://api.openai.com/v1';
     if (els.cfgModel.value === 'llama-3.3-70b-versatile') els.cfgModel.value = 'gpt-4o-mini';
+    return 'Base URL switched to OpenAI to match the sk- key.';
   }
-});
+  return '';
+}
+
+els.cfgKey.addEventListener('input', reconcileProvider);
 
 els.testConn.addEventListener('click', async () => {
-  els.connStatus.textContent = 'Testing…';
+  const note = reconcileProvider();
+  els.connStatus.textContent = note ? `${note} Testing…` : 'Testing…';
   els.connStatus.className = 'conn-status';
   config = {
     ...config,

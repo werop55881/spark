@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-19
+
+### Fixed
+- Provider auto-fill now also runs when testing or saving, so an already-saved
+  `gsk_` key with an OpenAI Base URL is corrected even if the key is not retyped.
+
 ## [1.3.1] - 2026-12-19
 
 ### Fixed
