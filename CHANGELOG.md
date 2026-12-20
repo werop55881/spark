@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-20
+
+### Fixed
+- The Board view crashed on open (`#chat-view` was missing), so pinned ideas
+  never appeared. Pinning itself already worked and saved the ideas.
+
 ## [2.0.0] - 2026-12-20
 
 ### Added
