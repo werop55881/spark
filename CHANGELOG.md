@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [2.2.2] - 2026-12-20
+
+### Added
+- Idea Tournament: select 2+ ideas on the board and knock them out in pairs
+  until one champion is left. Shows the round/match progress and lets you copy
+  the champion.
+
 ## [2.1.2] - 2026-12-20
 
 ### Added

@@ -53,6 +53,11 @@ const els = {
   boardColumns: $('#board-columns'),
   boardCount: $('#board-count'),
   boardRemix: $('#board-remix'),
+  boardTournament: $('#board-tournament'),
+  tournamentDialog: $('#tournament-dialog'),
+  tournamentMatch: $('#tournament-match'),
+  tournamentProgress: $('#tournament-progress'),
+  tournamentCancel: $('#tournament-cancel')
 };
 
 const FIRST_PLACEHOLDER = 'e.g. cozy video games, sustainable packaging, sci-fi short stories…';
@@ -64,6 +69,7 @@ let activeChat = null;
 let pendingIdeas = [];
 let boardItems = [];
 let selectedBoardIds = new Set();
+let tournament = null;
 let currentView = 'chats';
 let favOnly = false;
 let busy = false;
@@ -871,7 +877,9 @@ function renderBoard() {
 }
 
 function updateBoardActions() {
-  els.boardRemix.hidden = selectedBoardIds.size !== 2;
+  const n = selectedBoardIds.size;
+  els.boardRemix.hidden = n !== 2;
+  els.boardTournament.hidden = n < 2;
 }
 
 els.boardColumns.addEventListener('click', async (e) => {
@@ -907,6 +915,94 @@ els.boardRemix.addEventListener('click', async () => {
   await window.api.board.add({ idea: res.idea, chatTitle: 'Remix' });
   selectedBoardIds.clear();
   toast('Remixed ✦ added to the board');
+  loadBoard();
+});
+
+// ---------- Tournament ----------
+const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+
+els.boardTournament.addEventListener('click', () => {
+  const picked = boardItems.filter((it) => selectedBoardIds.has(it.id));
+  if (picked.length < 2) return;
+  tournament = {
+    queue: shuffle(picked),
+    winners: [],
+    round: 1,
+    match: null,
+    played: 0,
+    total: picked.length - 1,
+    champion: null
+  };
+  els.tournamentDialog.showModal();
+  nextMatch();
+});
+
+function nextMatch() {
+  if (!tournament) return;
+  if (tournament.queue.length < 2) {
+    if (tournament.queue.length === 1) tournament.winners.push(tournament.queue.pop());
+    if (tournament.winners.length === 1) {
+      tournament.champion = tournament.winners[0];
+      tournament.match = null;
+      renderTournament();
+      return;
+    }
+    tournament.queue = shuffle(tournament.winners);
+    tournament.winners = [];
+    tournament.round++;
+    return nextMatch();
+  }
+  tournament.match = [tournament.queue.shift(), tournament.queue.shift()];
+  renderTournament();
+}
+
+function renderTournament() {
+  if (!tournament) return;
+  els.tournamentProgress.textContent = tournament.champion
+    ? `${tournament.total} match${tournament.total === 1 ? '' : 'es'} played`
+    : `Round ${tournament.round} · Match ${tournament.played + 1} of ${tournament.total}`;
+
+  if (tournament.champion) {
+    const c = tournament.champion;
+    els.tournamentMatch.innerHTML = `
+      <div class="champion">
+        <span class="crown">🏆</span>
+        <h3>${esc(c.idea.title)}</h3>
+        <p>${esc(c.idea.pitch)}</p>
+        ${c.idea.twist ? `<p class="twist">${esc(c.idea.twist)}</p>` : ''}
+        <button class="ghost-btn small" id="champion-copy">Copy champion</button>
+      </div>
+    `;
+    document
+      .getElementById('champion-copy')
+      .addEventListener('click', () => copyText(`${c.idea.title}\n\n${c.idea.pitch}${c.idea.twist ? `\n\nTwist: ${c.idea.twist}` : ''}`));
+    return;
+  }
+
+  const contender = (item, side) => `
+    <div class="contender">
+      <h3>${esc(item.idea.title)}</h3>
+      <p>${esc(item.idea.pitch)}</p>
+      ${item.idea.twist ? `<p class="twist">${esc(item.idea.twist)}</p>` : ''}
+      <button class="primary-btn" data-pick="${side}">Pick this one</button>
+    </div>
+  `;
+  const [a, b] = tournament.match;
+  els.tournamentMatch.innerHTML = `${contender(a, 0)}<div class="vs">VS</div>${contender(b, 1)}`;
+}
+
+els.tournamentMatch.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-pick]');
+  if (!btn || !tournament?.match) return;
+  tournament.winners.push(tournament.match[Number(btn.dataset.pick)]);
+  tournament.played++;
+  nextMatch();
+});
+
+els.tournamentCancel.addEventListener('click', () => {
+  els.tournamentDialog.close();
+  tournament = null;
+  selectedBoardIds.clear();
   loadBoard();
 });
 
