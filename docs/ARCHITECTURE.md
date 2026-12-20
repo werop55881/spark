@@ -1,0 +1,90 @@
+# Architecture
+
+Spark is one UI that runs in two shells: an **Electron desktop app** and a
+**zero-dependency web server**. The browser code is shared; only the "platform
+adapter" differs.
+
+```
+                    renderer/ (shared UI)
+                  ┌───────────────────────┐
+  Electron  ──────┤ platform.js: no-op    │  window.api = preload bridge
+  Web       ──────┤ platform.js: fills   │  window.api = fetch-based adapter
+                  └───────────────────────┘
+```
+
+Everything the UI does goes through `window.api`. On the desktop the preload
+script provides it over IPC; on the web `platform.js` provides an equivalent
+implementation backed by `fetch` and `localStorage`.
+
+## Processes
+
+| Process | File | Role |
+| ------- | ---- | ---- |
+| Main | `main.js` | Window, config/history/board/state storage, LLM calls, native menus, dialogs |
+| Preload | `preload.js` | `contextBridge` - exposes `window.api` (context isolation on, no Node in the page) |
+| Renderer | `renderer/*.js` | The UI. Classic scripts sharing one global scope |
+| Web server | `web/server.js` | Serves `renderer/` as static files and proxies generation via `/api/*` |
+
+## Renderer scripts (load order matters)
+
+Classic scripts share a single global scope, so files are loaded in dependency
+order from `renderer/index.html`:
+
+1. `platform.js` - defines `window.api` on the web (no-op in Electron)
+2. `app.js` - element references (`els`), shared state, helpers
+3. `settings.js` - provider config, theme, connection test
+4. `chat.js` - idea cards, sending, streaming, sidebar, export
+5. `board.js` - board columns, drag-and-drop, remix, tournament
+6. `dialogs.js` - develop and prototype dialogs
+7. `init.js` - keyboard shortcuts and startup
+
+Functions may be used across files even when declared in another one; `init.js`
+runs last, after every listener is registered.
+
+## Shared Node modules
+
+- `lib/llm.js` - prompt building, JSONL streaming parser, OpenAI-compatible
+  `callLLM`, idea/development/prototype parsers. Used by both `main.js` and
+  `web/server.js`.
+- `lib/store.js` - JSON persistence (config, chats, board, UI state).
+
+## Data files (desktop)
+
+Stored in Electron's `userData` folder (`%APPDATA%\Spark` on Windows):
+
+| File | Contents |
+| ---- | -------- |
+| `config.json` | API settings, defaults, streaming, history limit, theme |
+| `history.json` | Chat threads (`messages` with ideas) |
+| `board.json` | Pinned ideas with status, notes, development, prototype |
+| `state.json` | Window bounds, last opened chat |
+
+Web builds keep chats, board and settings in `localStorage`.
+
+## IPC surface
+
+| Channel | Direction | Purpose |
+| ------- | --------- | ------- |
+| `chat:send`, `chat:regenerate` | invoke | Generate ideas (streamed via `ideas:idea` events) |
+| `ideas:reroll`, `ideas:remix`, `ideas:develop`, `ideas:prototype` | invoke | Single-shot LLM helpers |
+| `history:*` | invoke | List / delete / clear / rename chats, toggle favorites |
+| `board:*` | invoke | List / add / update / delete board items |
+| `config:*` | invoke | Get / set / test provider settings |
+| `state:*` | invoke | Window bounds and last chat |
+| `export:save` | invoke | Native save dialog and file write |
+| `menu:show` / `menu:action` | invoke / event | Native context menus |
+| `ideas:idea` | event | One streamed idea |
+
+## Testing
+
+`npm test` (`scripts/smoke-test.js`) starts a mock OpenAI-compatible server and
+checks the streaming parser, prompt builders, the store (round-trip, limits,
+migration), and the web server endpoints end-to-end.
+
+CI runs lint and tests on every push (`.github/workflows/test.yml`).
+
+## Releases
+
+`npm run dist` builds the portable Windows exe with electron-builder and copies
+it into `releases/`. Versions follow `MainVersion.SecondaryVersion.Other`, and
+every `x.0.0` gets a constellation name (see README).

@@ -2,7 +2,18 @@ const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron')
 const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
-const { buildPrompt, buildRemixPrompt, buildDevelopPrompt, parseDevelopment, buildPrototypePrompt, parsePrototype, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('./lib/llm');
+const {
+  buildPrompt,
+  buildRemixPrompt,
+  buildDevelopPrompt,
+  parseDevelopment,
+  buildPrototypePrompt,
+  parsePrototype,
+  buildChatMessages,
+  parseIdeas,
+  makeLineParser,
+  callLLM
+} = require('./lib/llm');
 const { createStore } = require('./lib/store');
 
 const store = createStore(app.getPath('userData'));
@@ -104,7 +115,11 @@ async function sendMessage({ chatId, text, controls = {} }, onIdea) {
   const ideas = await streamAssistant(cfg, messages, controls, onIdea);
 
   chat.messages.push(userMsg);
-  chat.messages.push({ role: 'assistant', content: '', ideas: ideas.map((i) => ({ ...i, favorite: false })) });
+  chat.messages.push({
+    role: 'assistant',
+    content: '',
+    ideas: ideas.map((i) => ({ ...i, favorite: false }))
+  });
   chat.updatedAt = Date.now();
   saveChat(chat);
 
@@ -129,7 +144,11 @@ async function regenerateChat({ chatId, controls = {} }, onIdea) {
   }
   const messages = buildChatMessages(chat.messages, { flavor: controls.flavor });
   const ideas = await streamAssistant(cfg, messages, controls, onIdea);
-  chat.messages.push({ role: 'assistant', content: '', ideas: ideas.map((i) => ({ ...i, favorite: false })) });
+  chat.messages.push({
+    role: 'assistant',
+    content: '',
+    ideas: ideas.map((i) => ({ ...i, favorite: false }))
+  });
   chat.updatedAt = Date.now();
   saveChat(chat);
 

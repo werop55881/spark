@@ -26,10 +26,13 @@ body {
 body {
   background:
     radial-gradient(900px 500px at 85% -10%, rgba(245, 185, 66, 0.12), transparent 60%),
-    radial-gradient(700px 400px at -10% 110%, rgba(120, 160, 255, 0.08), transparent 60%),
-    var(--bg);
+    radial-gradient(700px 400px at -10% 110%, rgba(120, 160, 255, 0.08), transparent 60%), var(--bg);
   color: var(--text);
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family:
+    'Segoe UI',
+    system-ui,
+    -apple-system,
+    sans-serif;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -50,8 +53,7 @@ body.light {
   --ok: #1f9d68;
   background:
     radial-gradient(900px 500px at 85% -10%, rgba(245, 185, 66, 0.18), transparent 60%),
-    radial-gradient(700px 400px at -10% 110%, rgba(120, 160, 255, 0.1), transparent 60%),
-    var(--bg);
+    radial-gradient(700px 400px at -10% 110%, rgba(120, 160, 255, 0.1), transparent 60%), var(--bg);
 }
 
 /* ---------- Top bar ---------- */
@@ -111,7 +113,9 @@ body.light {
   padding: 6px 14px;
   border-radius: 7px;
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
 .view-btn:hover {
@@ -167,7 +171,9 @@ body.light {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 
 .board-column.drag-over {
@@ -590,7 +596,9 @@ main {
   border: 1px solid transparent;
   border-radius: 10px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 
 .history-item:hover {
@@ -758,7 +766,9 @@ input[type='range'] {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  transition: filter 0.15s, transform 0.05s;
+  transition:
+    filter 0.15s,
+    transform 0.05s;
 }
 
 .primary-btn:hover {
@@ -782,7 +792,9 @@ input[type='range'] {
   font: inherit;
   padding: 8px 14px;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 
 .ghost-btn:hover {
@@ -792,7 +804,12 @@ input[type='range'] {
 
 /* Click feedback */
 button {
-  transition: transform 0.08s ease, filter 0.15s, border-color 0.15s, background 0.15s, color 0.15s;
+  transition:
+    transform 0.08s ease,
+    filter 0.15s,
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
 }
 
 button:active {
@@ -839,7 +856,9 @@ button.clicked {
   line-height: 1;
   padding: 4px 6px;
   border-radius: 6px;
-  transition: color 0.15s, background 0.15s;
+  transition:
+    color 0.15s,
+    background 0.15s;
 }
 
 .icon-btn:hover {
@@ -1124,7 +1143,9 @@ dialog::backdrop {
   font-size: 13px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   animation: rise 0.2s ease both;
-  transition: opacity 0.25s, transform 0.25s;
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
 }
 
 .toast.error {

@@ -9,7 +9,18 @@
 const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs');
-const { buildPrompt, buildRemixPrompt, buildDevelopPrompt, parseDevelopment, buildPrototypePrompt, parsePrototype, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('../lib/llm');
+const {
+  buildPrompt,
+  buildRemixPrompt,
+  buildDevelopPrompt,
+  parseDevelopment,
+  buildPrototypePrompt,
+  parsePrototype,
+  buildChatMessages,
+  parseIdeas,
+  makeLineParser,
+  callLLM
+} = require('../lib/llm');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'renderer');

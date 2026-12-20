@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-20
+
+_Cleaner foundations: a modular renderer, CI, linting and docs._
+
+### Added
+- GitHub Actions workflow running lint and tests on every push.
+- `docs/ARCHITECTURE.md` describing processes, data files and the IPC surface.
+- ESLint and Prettier setup (`npm run lint`, `npm run format`).
+
+### Changed
+- The renderer is split into focused files: core, settings, chat, board, dialogs, init.
+
 ## [3.1.0] - 2026-12-20
 
 _Turn any idea into a working mini web app._

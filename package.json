@@ -1,12 +1,15 @@
 {
   "name": "spark",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "LLM-powered idea generator for desktop and web",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "web": "node web/server.js",
     "test": "node scripts/smoke-test.js",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "icon": "node scripts/make-icon.js",
     "dist": "electron-builder --win portable && node scripts/archive-release.js"
   },
@@ -53,6 +56,8 @@
   },
   "devDependencies": {
     "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3"
   }
 }

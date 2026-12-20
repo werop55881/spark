@@ -1,0 +1,26 @@
+// Bootstrap: global shortcuts and startup. Loaded last.
+
+// ---------- Init ----------
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
+    e.preventDefault();
+    els.newChat.click();
+  }
+});
+
+(async function init() {
+  const v = await window.api.version();
+  els.version.textContent = v ? `v${v}` : '';
+  await loadConfig();
+  applyTheme(config.theme);
+  applyDefaults();
+  syncCreativity();
+  if (!window.api.openDataFolder) els.openData.hidden = true;
+  await refreshHistory();
+  setupContextMenus();
+
+  const state = await window.api.getState();
+  const last = state.lastChatId ? chats.find((c) => c.id === state.lastChatId) : null;
+  if (last) loadChat(last);
+  else renderChat(null);
+})();

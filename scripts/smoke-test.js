@@ -8,13 +8,35 @@ const { spawn } = require('node:child_process');
 const assert = require('node:assert');
 
 const ROOT = path.join(__dirname, '..');
-const { callLLM, makeLineParser, parseIdeas, buildPrompt, buildChatMessages, buildRemixPrompt, buildDevelopPrompt, parseDevelopment, parsePrototype } = require(path.join(ROOT, 'lib', 'llm.js'));
+const {
+  callLLM,
+  makeLineParser,
+  parseIdeas,
+  buildPrompt,
+  buildChatMessages,
+  buildRemixPrompt,
+  buildDevelopPrompt,
+  parseDevelopment,
+  parsePrototype
+} = require(path.join(ROOT, 'lib', 'llm.js'));
 const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
 
 const IDEAS = [
-  { title: 'Moss Radio', pitch: 'A radio station that only plays sounds of growing plants.', twist: 'Listeners vote by watering a physical pot.' },
-  { title: 'Leftover Lottery', pitch: 'A fridge app that turns leftovers into a weekly prize draw.', twist: 'Neighbors can swap ingredients.' },
-  { title: 'Night Bus Bakery', pitch: 'A bakery that opens only for night-shift workers.', twist: 'Menu is set by the bus drivers.' }
+  {
+    title: 'Moss Radio',
+    pitch: 'A radio station that only plays sounds of growing plants.',
+    twist: 'Listeners vote by watering a physical pot.'
+  },
+  {
+    title: 'Leftover Lottery',
+    pitch: 'A fridge app that turns leftovers into a weekly prize draw.',
+    twist: 'Neighbors can swap ingredients.'
+  },
+  {
+    title: 'Night Bus Bakery',
+    pitch: 'A bakery that opens only for night-shift workers.',
+    twist: 'Menu is set by the bus drivers.'
+  }
 ];
 const JSONL = IDEAS.map((i) => JSON.stringify(i)).join('\n') + '\n';
 
@@ -31,11 +53,21 @@ const mock = http.createServer((req, res) => {
     if (!reqJson.stream) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       if (JSON.stringify(reqJson.messages || []).includes('idea developer')) {
-        const dev = { name: 'Moss FM', pitch: 'Plant radio.', audience: 'Plant lovers', strengths: ['calm'], critique: ['niche'], firstSteps: ['prototype'], risks: ['hardware'], verdict: 'Worth a try.' };
+        const dev = {
+          name: 'Moss FM',
+          pitch: 'Plant radio.',
+          audience: 'Plant lovers',
+          strengths: ['calm'],
+          critique: ['niche'],
+          firstSteps: ['prototype'],
+          risks: ['hardware'],
+          verdict: 'Worth a try.'
+        };
         return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(dev) } }] }));
       }
       if (JSON.stringify(reqJson.messages || []).includes('front-end prototyper')) {
-        const html = '```html\n<!doctype html><html><head><title>Proto</title></head><body><h1>Proto</h1><button>Click</button></body></html>\n```';
+        const html =
+          '```html\n<!doctype html><html><head><title>Proto</title></head><body><h1>Proto</h1><button>Click</button></body></html>\n```';
         return res.end(JSON.stringify({ choices: [{ message: { content: html } }] }));
       }
       return res.end(JSON.stringify({ choices: [{ message: { content: JSONL } }] }));
@@ -57,7 +89,11 @@ async function main() {
   // 1. Streaming + line parser
   const streamed = [];
   const onDelta = makeLineParser((idea) => streamed.push(idea));
-  const full = await callLLM(cfg, { messages: buildPrompt({ topic: 'test', count: 3 }), stream: true, onDelta });
+  const full = await callLLM(cfg, {
+    messages: buildPrompt({ topic: 'test', count: 3 }),
+    stream: true,
+    onDelta
+  });
   assert.strictEqual(streamed.length, 3, `expected 3 streamed ideas, got ${streamed.length}`);
   assert.strictEqual(streamed[0].title, 'Moss Radio');
   assert.ok(full.includes('Night Bus Bakery'));
@@ -96,7 +132,20 @@ async function main() {
   // 3d. Develop prompt + parse
   const devMsgs = buildDevelopPrompt({ idea: IDEAS[0] });
   assert.strictEqual(devMsgs[0].role, 'system');
-  const dev = parseDevelopment('```json\n' + JSON.stringify({ name: 'N', pitch: 'P', audience: 'A', strengths: ['x'], critique: [], firstSteps: ['y'], risks: [], verdict: 'V' }) + '\n```');
+  const dev = parseDevelopment(
+    '```json\n' +
+      JSON.stringify({
+        name: 'N',
+        pitch: 'P',
+        audience: 'A',
+        strengths: ['x'],
+        critique: [],
+        firstSteps: ['y'],
+        risks: [],
+        verdict: 'V'
+      }) +
+      '\n```'
+  );
   assert.strictEqual(dev.name, 'N');
   assert.deepStrictEqual(dev.firstSteps, ['y']);
   console.log('ok - develop prompt + parse');
@@ -135,7 +184,13 @@ async function main() {
   assert.strictEqual(migrated.title, 'legacy topic');
   assert.strictEqual(migrated.messages.length, 2);
   assert.strictEqual(migrated.messages[1].ideas[0].title, 'Old idea');
-  store.writeHistory([{ id: 'a', messages: [] }, { id: 'b', messages: [] }], 1);
+  store.writeHistory(
+    [
+      { id: 'a', messages: [] },
+      { id: 'b', messages: [] }
+    ],
+    1
+  );
   assert.strictEqual(store.readHistory().length, 1);
   store.writeState({ lastChatId: 'x', window: { width: 800 } });
   assert.strictEqual(store.readState().lastChatId, 'x');
@@ -153,7 +208,13 @@ async function main() {
 
   // 5. Web server end-to-end
   const web = spawn(process.execPath, [path.join(ROOT, 'web', 'server.js')], {
-    env: { ...process.env, PORT: '4124', SPARK_BASE_URL: 'http://localhost:4123/v1', SPARK_API_KEY: 'test', SPARK_MODEL: 'mock' },
+    env: {
+      ...process.env,
+      PORT: '4124',
+      SPARK_BASE_URL: 'http://localhost:4123/v1',
+      SPARK_API_KEY: 'test',
+      SPARK_MODEL: 'mock'
+    },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   await new Promise((r) => setTimeout(r, 700));
@@ -169,7 +230,10 @@ async function main() {
     body: JSON.stringify({ messages: [{ role: 'user', content: 'test' }], temperature: 0.9 })
   });
   assert.strictEqual(genRes.status, 200);
-  const msgs = (await genRes.text()).trim().split('\n').map((l) => JSON.parse(l));
+  const msgs = (await genRes.text())
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l));
   const gotIdeas = msgs.filter((m) => m.type === 'idea');
   assert.strictEqual(gotIdeas.length, 3, `web stream gave ${gotIdeas.length} ideas`);
   assert.strictEqual(gotIdeas[2].idea.title, 'Night Bus Bakery');

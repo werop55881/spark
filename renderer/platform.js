@@ -37,8 +37,7 @@
     localStorage.setItem(historyKey, JSON.stringify(chats.slice(0, readConfig().historyLimit || 200)));
 
   const uuid = () =>
-    (crypto.randomUUID && crypto.randomUUID()) ||
-    `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    (crypto.randomUUID && crypto.randomUUID()) || `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
   let ideaHandler = null;
 
@@ -84,7 +83,11 @@
   }
 
   function saveAssistant(chat, ideas) {
-    chat.messages.push({ role: 'assistant', content: '', ideas: ideas.map((i) => ({ ...i, favorite: false })) });
+    chat.messages.push({
+      role: 'assistant',
+      content: '',
+      ideas: ideas.map((i) => ({ ...i, favorite: false }))
+    });
     chat.updatedAt = Date.now();
     const chats = readChats();
     const idx = chats.findIndex((c) => c.id === chat.id);
@@ -103,7 +106,13 @@
     const chats = readChats();
     let chat = chats.find((c) => c.id === chatId);
     if (!chat) {
-      chat = { id: uuid(), title: text.slice(0, 80) || 'New chat', createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+      chat = {
+        id: uuid(),
+        title: text.slice(0, 80) || 'New chat',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        messages: []
+      };
     }
     const isFirst = chat.messages.length === 0;
     const userMsg = {
@@ -148,7 +157,10 @@
       localStorage.setItem(configKey, JSON.stringify(cfg));
       return true;
     },
-    testConnection: async () => ({ ok: false, error: 'Configure the server with SPARK_API_KEY / SPARK_MODEL.' }),
+    testConnection: async () => ({
+      ok: false,
+      error: 'Configure the server with SPARK_API_KEY / SPARK_MODEL.'
+    }),
     send,
     regenerate,
     reroll: async (payload) => {
@@ -269,7 +281,11 @@
         if (existing) return { ok: true, item: existing, duplicate: true };
         const item = {
           id: uuid(),
-          idea: { title: String(idea.title), pitch: String(idea.pitch || ''), twist: String(idea.twist || '') },
+          idea: {
+            title: String(idea.title),
+            pitch: String(idea.pitch || ''),
+            twist: String(idea.twist || '')
+          },
           status: 'spark',
           notes: '',
           sourceChatId: chatId || null,
