@@ -65,21 +65,31 @@ a VPS…) and set the `SPARK_*` environment variables there.
 ## Project layout
 
 ```
-main.js             Electron main process: window, config, history, IPC
+main.js             Electron main process: window + IPC wiring
 preload.js          Safe bridge exposing api.* to the UI
 lib/llm.js          Shared LLM logic: prompt, streaming parse, API call
+lib/store.js        Local config + history persistence
 renderer/
   index.html        UI structure
   styles.css        Dark theme
   app.js            UI logic
   platform.js       Web adapter (fills window.api in the browser)
 web/server.js       Zero-dependency web server
-scripts/make-icon.js  Procedural app icon generator
+scripts/
+  make-icon.js      Procedural app icon generator
+  archive-release.js  Copies each build into releases/
+  smoke-test.js     End-to-end smoke test (npm test)
 ```
 
 ## Versioning
 
-Versions follow `MainVersion.SecondaryVersion.Bugfix` (SemVer): when a higher
-number increases, the lower ones reset to `0` (e.g. `1.2.0` → `1.3.0`, or
-`1.3.0` → `2.0.0`). The version is shown in the title bar and documented in
-`CHANGELOG.md`.
+Versions follow `MainVersion.SecondaryVersion.Bugfix` (SemVer):
+
+| Segment | Meaning | Example |
+| ------- | ------- | ------- |
+| MainVersion | breaking changes, big redesigns | `2.0.0` |
+| SecondaryVersion | new features | `1.3.0` |
+| Bugfix | cleanups, refactors and bug fixes | `1.2.1` |
+
+When a higher number increases, the lower ones reset to `0`. The version is
+shown in the title bar and documented in `CHANGELOG.md`.

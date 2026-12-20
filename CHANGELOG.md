@@ -7,9 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-19
+
 ### Added
-- Build archive: `npm run dist` now keeps a copy of every exe in `releases/`
-  so previous versions are never lost.
+- Build archive: `npm run dist` keeps a copy of every exe in `releases/`.
+- `npm test`: end-to-end smoke test (mock LLM server, streaming parse, store, web endpoints).
+- `LICENSE` (MIT), `.editorconfig` and package metadata (repository, keywords, engines).
+
+### Changed
+- Config and history persistence moved to `lib/store.js`; `main.js` is now only
+  window and IPC wiring.
 
 ## [1.2.0] - 2026-12-19
 

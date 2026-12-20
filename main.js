@@ -3,64 +3,12 @@ const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { buildPrompt, parseIdeas, makeLineParser, callLLM } = require('./lib/llm');
+const { createStore } = require('./lib/store');
 
-// ---------- Config (stored in userData, never in the repo) ----------
-function configPath() {
-  return path.join(app.getPath('userData'), 'config.json');
-}
-
-function readConfig() {
-  try {
-    return JSON.parse(fs.readFileSync(configPath(), 'utf8'));
-  } catch {
-    return {
-      baseUrl: 'https://api.openai.com/v1',
-      apiKey: '',
-      model: 'gpt-4o-mini'
-    };
-  }
-}
-
-function writeConfig(cfg) {
-  fs.mkdirSync(path.dirname(configPath()), { recursive: true });
-  fs.writeFileSync(configPath(), JSON.stringify(cfg, null, 2), 'utf8');
-}
+const store = createStore(app.getPath('userData'));
 
 // Carry settings over from the app's previous name ("Idea Generator").
-function migrateOldConfig() {
-  const newPath = configPath();
-  if (fs.existsSync(newPath)) return;
-  const oldPath = path.join(app.getPath('appData'), 'Idea Generator', 'config.json');
-  try {
-    if (fs.existsSync(oldPath)) {
-      fs.mkdirSync(path.dirname(newPath), { recursive: true });
-      fs.copyFileSync(oldPath, newPath);
-    }
-  } catch {
-    // best effort - a failed migration just means re-entering the key
-  }
-}
-
-// ---------- History (userData/history.json) ----------
-const HISTORY_LIMIT = 200;
-
-function historyPath() {
-  return path.join(app.getPath('userData'), 'history.json');
-}
-
-function readHistory() {
-  try {
-    const list = JSON.parse(fs.readFileSync(historyPath(), 'utf8'));
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeHistory(list) {
-  fs.mkdirSync(path.dirname(historyPath()), { recursive: true });
-  fs.writeFileSync(historyPath(), JSON.stringify(list.slice(0, HISTORY_LIMIT), null, 2), 'utf8');
-}
+store.migrateConfigFrom(path.join(path.dirname(store.dir), 'Idea Generator', 'config.json'));
 
 // ---------- Window ----------
 function createWindow() {
@@ -84,7 +32,7 @@ function createWindow() {
 
 // ---------- Generation ----------
 async function generate(options, onIdea) {
-  const cfg = readConfig();
+  const cfg = store.readConfig();
   const streamed = [];
   const onDelta = makeLineParser((idea) => {
     streamed.push(idea);
@@ -109,15 +57,15 @@ async function generate(options, onIdea) {
     flavor: options.flavor || 'any',
     ideas: ideas.map((i) => ({ ...i, favorite: false }))
   };
-  const history = readHistory();
+  const history = store.readHistory();
   history.unshift(entry);
-  writeHistory(history);
+  store.writeHistory(history);
 
   return { ideas: entry.ideas, historyId: entry.id };
 }
 
 async function reroll({ idea, flavor }) {
-  const cfg = readConfig();
+  const cfg = store.readConfig();
   const options = {
     topic: `${idea.title} - ${idea.pitch}`,
     count: 1,
@@ -131,17 +79,13 @@ async function reroll({ idea, flavor }) {
 }
 
 // ---------- IPC: config ----------
-ipcMain.handle('config:get', () => readConfig());
+ipcMain.handle('config:get', () => store.readConfig());
 ipcMain.handle('config:set', (_e, cfg) => {
-  writeConfig({
-    baseUrl: String(cfg.baseUrl || ''),
-    apiKey: String(cfg.apiKey || ''),
-    model: String(cfg.model || '')
-  });
+  store.writeConfig(cfg);
   return true;
 });
 ipcMain.handle('config:test', async () => {
-  const cfg = readConfig();
+  const cfg = store.readConfig();
   if (!cfg.apiKey) return { ok: false, error: 'No API key set.' };
   try {
     const url = `${String(cfg.baseUrl).replace(/\/+$/, '')}/models`;
@@ -178,22 +122,22 @@ ipcMain.handle('ideas:reroll', async (_e, payload) => {
 });
 
 // ---------- IPC: history ----------
-ipcMain.handle('history:list', () => readHistory());
+ipcMain.handle('history:list', () => store.readHistory());
 ipcMain.handle('history:delete', (_e, id) => {
-  writeHistory(readHistory().filter((h) => h.id !== id));
+  store.writeHistory(store.readHistory().filter((h) => h.id !== id));
   return true;
 });
 ipcMain.handle('history:clear', () => {
-  writeHistory([]);
+  store.writeHistory([]);
   return true;
 });
 ipcMain.handle('history:toggle-favorite', (_e, { historyId, index }) => {
-  const history = readHistory();
+  const history = store.readHistory();
   const entry = history.find((h) => h.id === historyId);
   const idea = entry?.ideas?.[index];
   if (!idea) return false;
   idea.favorite = !idea.favorite;
-  writeHistory(history);
+  store.writeHistory(history);
   return idea.favorite;
 });
 
@@ -254,7 +198,6 @@ ipcMain.handle('menu:show', (event, payload = {}) => {
 
 // ---------- Lifecycle ----------
 app.whenReady().then(() => {
-  migrateOldConfig();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

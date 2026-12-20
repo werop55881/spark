@@ -1,0 +1,125 @@
+// Smoke test: mock OpenAI-compatible server + lib/llm + lib/store + web endpoints.
+// Run with: npm test
+const http = require('node:http');
+const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
+const { spawn } = require('node:child_process');
+const assert = require('node:assert');
+
+const ROOT = path.join(__dirname, '..');
+const { callLLM, makeLineParser, parseIdeas, buildPrompt } = require(path.join(ROOT, 'lib', 'llm.js'));
+const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
+
+const IDEAS = [
+  { title: 'Moss Radio', pitch: 'A radio station that only plays sounds of growing plants.', twist: 'Listeners vote by watering a physical pot.' },
+  { title: 'Leftover Lottery', pitch: 'A fridge app that turns leftovers into a weekly prize draw.', twist: 'Neighbors can swap ingredients.' },
+  { title: 'Night Bus Bakery', pitch: 'A bakery that opens only for night-shift workers.', twist: 'Menu is set by the bus drivers.' }
+];
+const JSONL = IDEAS.map((i) => JSON.stringify(i)).join('\n') + '\n';
+
+// ---------- Mock LLM ----------
+const mock = http.createServer((req, res) => {
+  if (req.url.endsWith('/models')) {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    return res.end(JSON.stringify({ data: [] }));
+  }
+  let body = '';
+  req.on('data', (c) => (body += c));
+  req.on('end', () => {
+    const reqJson = JSON.parse(body || '{}');
+    if (!reqJson.stream) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ choices: [{ message: { content: JSONL } }] }));
+    }
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    // Split the JSONL into awkward chunks to exercise buffering.
+    const pieces = JSONL.match(/[\s\S]{1,17}/g);
+    const frame = (text) => `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\n`;
+    for (const p of pieces) res.write(frame(p));
+    res.write('data: [DONE]\n\n');
+    res.end();
+  });
+});
+
+async function main() {
+  await new Promise((r) => mock.listen(4123, r));
+  const cfg = { baseUrl: 'http://localhost:4123/v1', apiKey: 'test', model: 'mock' };
+
+  // 1. Streaming + line parser
+  const streamed = [];
+  const onDelta = makeLineParser((idea) => streamed.push(idea));
+  const full = await callLLM(cfg, { messages: buildPrompt({ topic: 'test', count: 3 }), stream: true, onDelta });
+  assert.strictEqual(streamed.length, 3, `expected 3 streamed ideas, got ${streamed.length}`);
+  assert.strictEqual(streamed[0].title, 'Moss Radio');
+  assert.ok(full.includes('Night Bus Bakery'));
+  console.log('ok - streaming JSONL parse');
+
+  // 2. Non-streaming + full parse
+  const text = await callLLM(cfg, { messages: buildPrompt({ topic: 'test', count: 3 }), stream: false });
+  assert.strictEqual(parseIdeas(text).length, 3);
+  console.log('ok - non-streaming parse');
+
+  // 3. Array-style response still parses
+  assert.strictEqual(parseIdeas('```json\n' + JSON.stringify(IDEAS) + '\n```').length, 3);
+  console.log('ok - JSON array fallback');
+
+  // 4. Store round-trip + migration
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-store-'));
+  const store = createStore(path.join(tmp, 'app'));
+  assert.strictEqual(store.readConfig().model, 'gpt-4o-mini');
+  store.writeConfig({ baseUrl: 'http://x/v1', apiKey: 'k', model: 'm' });
+  assert.strictEqual(store.readConfig().model, 'm');
+  store.writeHistory([{ id: 'a', ideas: [] }]);
+  assert.strictEqual(store.readHistory()[0].id, 'a');
+  const oldDir = path.join(tmp, 'old');
+  fs.mkdirSync(oldDir, { recursive: true });
+  fs.writeFileSync(path.join(oldDir, 'config.json'), JSON.stringify({ apiKey: 'legacy' }));
+  const store2 = createStore(path.join(tmp, 'app2'));
+  assert.strictEqual(store2.migrateConfigFrom(path.join(oldDir, 'config.json')), true);
+  assert.strictEqual(store2.readConfig().apiKey, 'legacy');
+  assert.strictEqual(store2.migrateConfigFrom(path.join(oldDir, 'config.json')), false);
+  console.log('ok - store round-trip + migration');
+
+  // 5. Web server end-to-end
+  const web = spawn(process.execPath, [path.join(ROOT, 'web', 'server.js')], {
+    env: { ...process.env, PORT: '4124', SPARK_BASE_URL: 'http://localhost:4123/v1', SPARK_API_KEY: 'test', SPARK_MODEL: 'mock' },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  await new Promise((r) => setTimeout(r, 700));
+
+  const pageRes = await fetch('http://localhost:4124/');
+  assert.strictEqual(pageRes.status, 200);
+  assert.ok((await pageRes.text()).includes('<title>Spark</title>'));
+  console.log('ok - web serves UI');
+
+  const genRes = await fetch('http://localhost:4124/api/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic: 'test', count: 3 })
+  });
+  assert.strictEqual(genRes.status, 200);
+  const msgs = (await genRes.text()).trim().split('\n').map((l) => JSON.parse(l));
+  const gotIdeas = msgs.filter((m) => m.type === 'idea');
+  assert.strictEqual(gotIdeas.length, 3, `web stream gave ${gotIdeas.length} ideas`);
+  assert.strictEqual(gotIdeas[2].idea.title, 'Night Bus Bakery');
+  console.log('ok - web streaming generate');
+
+  const rerollRes = await fetch('http://localhost:4124/api/reroll', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idea: IDEAS[0], flavor: 'any' })
+  });
+  const rerollData = await rerollRes.json();
+  assert.ok(rerollData.idea?.title);
+  console.log('ok - web reroll');
+
+  web.kill();
+  mock.close();
+  console.log('\nALL SMOKE TESTS PASSED');
+}
+
+main().catch((err) => {
+  console.error('FAILED:', err.message);
+  process.exit(1);
+});

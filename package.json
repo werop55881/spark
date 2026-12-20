@@ -1,16 +1,34 @@
 {
   "name": "spark",
-  "version": "1.2.0",
-  "description": "LLM-powered idea generator",
+  "version": "1.2.1",
+  "description": "LLM-powered idea generator for desktop and web",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
     "web": "node web/server.js",
+    "test": "node scripts/smoke-test.js",
     "icon": "node scripts/make-icon.js",
     "dist": "electron-builder --win portable && node scripts/archive-release.js"
   },
   "author": "werop",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/werop55881/spark.git"
+  },
+  "homepage": "https://github.com/werop55881/spark#readme",
+  "bugs": {
+    "url": "https://github.com/werop55881/spark/issues"
+  },
+  "keywords": [
+    "idea-generator",
+    "llm",
+    "electron",
+    "creative"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "build": {
     "appId": "com.werop.spark",
     "productName": "Spark",
@@ -24,7 +42,8 @@
       "renderer/**/*",
       "build/icon.png",
       "README.md",
-      "CHANGELOG.md"
+      "CHANGELOG.md",
+      "LICENSE"
     ],
     "win": {
       "target": [
