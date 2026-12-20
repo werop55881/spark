@@ -1,0 +1,57 @@
+# Changelog
+
+All notable changes to this project are documented here.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/):
+`MainVersion.SecondaryVersion.Bugfix` (e.g. `1.1.0`).
+
+## [Unreleased]
+
+### Added
+- Build archive: `npm run dist` now keeps a copy of every exe in `releases/`
+  so previous versions are never lost.
+
+## [1.2.0] - 2026-12-19
+
+### Added
+- Right-click context menus:
+  - on idea cards: Copy idea, Reroll, Toggle favorite, More like this
+  - on history items: Load, Delete
+  - in text fields: Cut, Copy, Paste, Select all
+
+## [1.1.0] - 2026-12-19
+
+### Added
+- Streaming ideas: cards appear as the model writes them, one JSON object per line.
+- History sidebar with past generations and per-idea favorites (starred filter).
+- Reroll a single idea without regenerating the whole batch.
+- Idea "flavors": startup, story seed, product, game concept and names.
+- Export toolbar: copy all, save as Markdown, save as JSON.
+- "Test connection" button in Settings.
+- Custom app icon (rendered procedurally by `scripts/make-icon.js`).
+- Web version: `npm run web` serves the same UI with a tiny zero-dependency
+  Node backend (`web/server.js`), configured with `SPARK_*` env vars.
+
+### Changed
+- Renamed the app to **Spark** (window title, header, installer name); settings
+  are migrated automatically from the old "Idea Generator" config folder.
+- LLM logic moved to a shared `lib/llm.js` used by both the desktop app and the web server.
+- The version number is shown in the title bar.
+
+### Fixed
+- Web streaming could duplicate ideas when the model response ended with a newline.
+
+## [1.0.0] - 2026-12-19
+
+### Added
+- Electron desktop app with a native window.
+- LLM-powered idea generation via any OpenAI-compatible API
+  (OpenAI, Groq, Together, local Ollama, …).
+- Topic input with configurable idea count, tone, audience and constraints.
+- Idea cards with one-click **Copy** and **More like this**.
+- Settings dialog for base URL, model and API key, stored locally in the
+  user data folder.
+- Dark theme UI.
+
+### Distribution
+- Windows portable `.exe` build via electron-builder.

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spark</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="spark">✦</span>
+        <h1>Spark</h1>
+      </div>
+      <div class="topbar-actions">
+        <span id="version" class="version"></span>
+        <button id="settings-btn" class="ghost-btn" title="Settings">⚙ Settings</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <span class="sidebar-title">History</span>
+          <button id="fav-filter" class="icon-btn" title="Show favorites only">☆</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+        <button id="clear-history" class="ghost-btn small full">Clear history</button>
+      </aside>
+
+      <main>
+        <section class="panel">
+          <label class="field-label" for="topic">What should the ideas be about?</label>
+          <textarea id="topic" rows="2" placeholder="e.g. cozy video games, sustainable packaging, sci-fi short stories…"></textarea>
+
+          <div class="row">
+            <div class="control">
+              <label class="field-label" for="flavor">Flavor</label>
+              <select id="flavor">
+                <option value="any">Anything</option>
+                <option value="startup">Startup / business</option>
+                <option value="story">Story seed</option>
+                <option value="product">Product</option>
+                <option value="game">Game concept</option>
+                <option value="name">Names</option>
+              </select>
+            </div>
+            <div class="control">
+              <label class="field-label" for="count">Ideas</label>
+              <select id="count">
+                <option>3</option>
+                <option selected>5</option>
+                <option>8</option>
+                <option>10</option>
+              </select>
+            </div>
+            <div class="control">
+              <label class="field-label" for="tone">Tone</label>
+              <select id="tone">
+                <option value="">Any</option>
+                <option>Playful</option>
+                <option>Practical</option>
+                <option>Wild &amp; weird</option>
+                <option>Cozy</option>
+                <option>Bold / contrarian</option>
+              </select>
+            </div>
+            <div class="control grow">
+              <label class="field-label" for="audience">Audience <span class="muted">(optional)</span></label>
+              <input id="audience" type="text" placeholder="kids, developers, small cafes…" />
+            </div>
+          </div>
+
+          <div class="control">
+            <label class="field-label" for="constraints">Constraints <span class="muted">(optional)</span></label>
+            <input id="constraints" type="text" placeholder="low budget, one weekend, no screen…" />
+          </div>
+
+          <button id="generate-btn" class="primary-btn">
+            <span class="btn-label">Generate ideas</span>
+            <span class="spinner" hidden></span>
+          </button>
+          <p id="error" class="error" hidden></p>
+        </section>
+
+        <section id="results-head" class="results-head" hidden>
+          <span id="results-title" class="results-title"></span>
+          <div class="toolbar">
+            <button id="copy-all" class="ghost-btn small">Copy all</button>
+            <button id="save-md" class="ghost-btn small">Save .md</button>
+            <button id="save-json" class="ghost-btn small">Save .json</button>
+          </div>
+        </section>
+
+        <section id="results" class="results"></section>
+      </main>
+    </div>
+
+    <!-- Settings dialog -->
+    <dialog id="settings-dialog">
+      <form method="dialog" class="settings-form">
+        <h2>Settings</h2>
+        <p class="hint">Works with any OpenAI-compatible API (OpenAI, Groq, Together, Ollama…). The key is stored locally on this machine.</p>
+
+        <label class="field-label" for="cfg-base">Base URL</label>
+        <input id="cfg-base" type="text" placeholder="https://api.openai.com/v1" />
+
+        <label class="field-label" for="cfg-model">Model</label>
+        <input id="cfg-model" type="text" placeholder="gpt-4o-mini" />
+
+        <label class="field-label" for="cfg-key">API key</label>
+        <input id="cfg-key" type="password" placeholder="sk-…" autocomplete="off" />
+
+        <div class="dialog-actions">
+          <button id="test-conn" type="button" class="ghost-btn">Test connection</button>
+          <span id="conn-status" class="conn-status"></span>
+          <span class="spacer"></span>
+          <button value="cancel" class="ghost-btn" formnovalidate>Cancel</button>
+          <button id="save-settings" value="save" class="primary-btn">Save</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="platform.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

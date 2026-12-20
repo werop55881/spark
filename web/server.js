@@ -1,0 +1,146 @@
+// Tiny web server for Spark: serves the renderer UI and proxies idea
+// generation to an OpenAI-compatible API. Zero dependencies.
+//
+// Config via environment variables:
+//   SPARK_BASE_URL  (default https://api.openai.com/v1)
+//   SPARK_API_KEY   (required)
+//   SPARK_MODEL     (default gpt-4o-mini)
+//   PORT            (default 3000)
+const http = require('node:http');
+const path = require('node:path');
+const fs = require('node:fs');
+const { buildPrompt, parseIdeas, makeLineParser, callLLM } = require('../lib/llm');
+
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC_DIR = path.join(__dirname, '..', 'renderer');
+const cfg = {
+  baseUrl: process.env.SPARK_BASE_URL || 'https://api.openai.com/v1',
+  apiKey: process.env.SPARK_API_KEY || '',
+  model: process.env.SPARK_MODEL || 'gpt-4o-mini'
+};
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json'
+};
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (c) => {
+      data += c;
+      if (data.length > 1e6) req.destroy();
+    });
+    req.on('end', () => {
+      try {
+        resolve(data ? JSON.parse(data) : {});
+      } catch (err) {
+        reject(new Error('Invalid JSON body'));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, status, obj) {
+  res.writeHead(status, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(obj));
+}
+
+function serveStatic(req, res) {
+  const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+  const filePath = path.normalize(path.join(PUBLIC_DIR, rel));
+  if (!filePath.startsWith(PUBLIC_DIR)) {
+    res.writeHead(403);
+    res.end('Forbidden');
+    return;
+  }
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      res.writeHead(404);
+      res.end('Not found');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(filePath)] || 'application/octet-stream' });
+    res.end(data);
+  });
+}
+
+async function handleGenerate(req, res) {
+  const options = await readBody(req);
+  if (!options.topic) return sendJson(res, 400, { error: 'Missing topic.' });
+  if (!cfg.apiKey) return sendJson(res, 500, { error: 'Server has no SPARK_API_KEY configured.' });
+
+  res.writeHead(200, {
+    'Content-Type': 'application/x-ndjson',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive'
+  });
+
+  let streamed = 0;
+  const onDelta = makeLineParser((idea) => {
+    streamed++;
+    res.write(JSON.stringify({ type: 'idea', idea }) + '\n');
+  });
+
+  try {
+    const full = await callLLM(cfg, {
+      messages: buildPrompt(options),
+      temperature: 0.9,
+      stream: true,
+      onDelta
+    });
+    // If no complete lines streamed (e.g. the model ignored JSONL), parse the whole text.
+    if (!streamed) {
+      for (const idea of parseIdeas(full)) {
+        res.write(JSON.stringify({ type: 'idea', idea }) + '\n');
+      }
+    }
+    res.end();
+  } catch (err) {
+    res.write(JSON.stringify({ type: 'error', error: err.message }) + '\n');
+    res.end();
+  }
+}
+
+async function handleReroll(req, res) {
+  try {
+    const { idea, flavor } = await readBody(req);
+    if (!idea?.title) return sendJson(res, 400, { error: 'Missing idea.' });
+    const options = {
+      topic: `${idea.title} - ${idea.pitch || ''}`,
+      count: 1,
+      flavor,
+      constraints: 'Give a fresh alternative to this idea, not a variation of the same title.'
+    };
+    const full = await callLLM(cfg, { messages: buildPrompt(options), temperature: 1.0, stream: false });
+    const ideas = parseIdeas(full);
+    if (!ideas.length) return sendJson(res, 502, { error: 'No replacement came back.' });
+    sendJson(res, 200, { idea: ideas[0] });
+  } catch (err) {
+    sendJson(res, 500, { error: err.message });
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    if (req.method === 'POST' && req.url === '/api/generate') return await handleGenerate(req, res);
+    if (req.method === 'POST' && req.url === '/api/reroll') return await handleReroll(req, res);
+    if (req.method === 'GET') return serveStatic(req, res);
+    res.writeHead(405);
+    res.end('Method not allowed');
+  } catch (err) {
+    sendJson(res, 500, { error: err.message });
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`Spark web running at http://localhost:${PORT}`);
+  if (!cfg.apiKey) console.warn('Warning: SPARK_API_KEY is not set - generation will fail.');
+});

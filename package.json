@@ -1,0 +1,39 @@
+{
+  "name": "spark",
+  "version": "1.2.0",
+  "description": "LLM-powered idea generator",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "web": "node web/server.js",
+    "icon": "node scripts/make-icon.js",
+    "dist": "electron-builder --win portable && node scripts/archive-release.js"
+  },
+  "author": "werop",
+  "license": "MIT",
+  "build": {
+    "appId": "com.werop.spark",
+    "productName": "Spark",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**/*",
+      "renderer/**/*",
+      "build/icon.png",
+      "README.md",
+      "CHANGELOG.md"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
