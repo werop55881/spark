@@ -5,6 +5,7 @@
 
   const historyKey = 'spark.chats';
   const configKey = 'spark.config';
+  const lastChatKey = 'spark.lastChat';
   const DEFAULT_CONFIG = {
     baseUrl: '',
     apiKey: '',
@@ -41,29 +42,7 @@
 
   let ideaHandler = null;
 
-  async function send({ chatId, text, controls = {} }) {
-    const chats = readChats();
-    let chat = chats.find((c) => c.id === chatId);
-    if (!chat) {
-      chat = { id: uuid(), title: text.slice(0, 80) || 'New chat', createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
-    }
-    const isFirst = chat.messages.length === 0;
-    const userMsg = {
-      role: 'user',
-      content: text,
-      ...(isFirst
-        ? {
-            controls: {
-              count: Number(controls.count) || 5,
-              tone: controls.tone || '',
-              audience: controls.audience || '',
-              constraints: controls.constraints || ''
-            }
-          }
-        : {})
-    };
-    const messages = [...chat.messages, userMsg];
-
+  async function streamIdeas(messages, controls) {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -73,7 +52,6 @@
       const data = await res.json().catch(() => ({}));
       return { ok: false, error: data.error || res.statusText };
     }
-
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     const ideas = [];
@@ -102,16 +80,65 @@
       }
     }
     if (!ideas.length) return { ok: false, error: 'The model returned no ideas.' };
+    return { ok: true, ideas };
+  }
 
-    chat.messages.push(userMsg);
+  function saveAssistant(chat, ideas) {
     chat.messages.push({ role: 'assistant', content: '', ideas: ideas.map((i) => ({ ...i, favorite: false })) });
     chat.updatedAt = Date.now();
+    const chats = readChats();
     const idx = chats.findIndex((c) => c.id === chat.id);
     if (idx === -1) chats.unshift(chat);
     else chats[idx] = chat;
     writeChats(chats);
+    return {
+      ok: true,
+      chatId: chat.id,
+      messageIndex: chat.messages.length - 1,
+      ideas: chat.messages[chat.messages.length - 1].ideas
+    };
+  }
 
-    return { ok: true, chatId: chat.id, messageIndex: chat.messages.length - 1, ideas: chat.messages[chat.messages.length - 1].ideas };
+  async function send({ chatId, text, controls = {} }) {
+    const chats = readChats();
+    let chat = chats.find((c) => c.id === chatId);
+    if (!chat) {
+      chat = { id: uuid(), title: text.slice(0, 80) || 'New chat', createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+    }
+    const isFirst = chat.messages.length === 0;
+    const userMsg = {
+      role: 'user',
+      content: text,
+      ...(isFirst
+        ? {
+            controls: {
+              count: Number(controls.count) || 5,
+              tone: controls.tone || '',
+              audience: controls.audience || '',
+              constraints: controls.constraints || ''
+            }
+          }
+        : {})
+    };
+    const res = await streamIdeas([...chat.messages, userMsg], controls);
+    if (!res.ok) return res;
+    chat.messages.push(userMsg);
+    return saveAssistant(chat, res.ideas);
+  }
+
+  async function regenerate({ chatId, controls = {} }) {
+    const chats = readChats();
+    const chat = chats.find((c) => c.id === chatId);
+    if (!chat) return { ok: false, error: 'Chat not found.' };
+    while (chat.messages.length && chat.messages[chat.messages.length - 1].role === 'assistant') {
+      chat.messages.pop();
+    }
+    if (!chat.messages.length || chat.messages[chat.messages.length - 1].role !== 'user') {
+      return { ok: false, error: 'Nothing to regenerate.' };
+    }
+    const res = await streamIdeas(chat.messages, controls);
+    if (!res.ok) return res;
+    return saveAssistant(chat, res.ideas);
   }
 
   window.api = {
@@ -123,6 +150,7 @@
     },
     testConnection: async () => ({ ok: false, error: 'Configure the server with SPARK_API_KEY / SPARK_MODEL.' }),
     send,
+    regenerate,
     reroll: async (payload) => {
       try {
         const res = await fetch('/api/reroll', {
@@ -162,6 +190,14 @@
         writeChats([]);
         return true;
       },
+      rename: async ({ id, title }) => {
+        const chats = readChats();
+        const chat = chats.find((c) => c.id === id);
+        if (!chat) return false;
+        chat.title = String(title || '').slice(0, 120) || chat.title;
+        writeChats(chats);
+        return chat.title;
+      },
       toggleFavorite: async ({ chatId, messageIndex, ideaIndex }) => {
         const chats = readChats();
         const idea = chats.find((c) => c.id === chatId)?.messages?.[messageIndex]?.ideas?.[ideaIndex];
@@ -170,6 +206,11 @@
         writeChats(chats);
         return idea.favorite;
       }
+    },
+    getState: async () => ({ lastChatId: localStorage.getItem(lastChatKey) || '' }),
+    setLastChat: async (id) => {
+      localStorage.setItem(lastChatKey, id || '');
+      return true;
     },
     saveExport: async ({ content, suggestedName, format }) => {
       const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown' });

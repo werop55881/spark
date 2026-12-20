@@ -205,6 +205,24 @@ main {
   margin: 8px 4px;
 }
 
+.search-input {
+  padding: 7px 10px;
+  font-size: 13px;
+  border-radius: 8px;
+}
+
+.rename-input {
+  font-size: 13px;
+  padding: 2px 6px;
+  width: 100%;
+}
+
+.regen-bar {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0;
+}
+
 /* ---------- Panel ---------- */
 .panel {
   background: var(--panel);
@@ -619,4 +637,40 @@ dialog::backdrop {
 
 .conn-status.bad {
   color: var(--danger);
+}
+
+/* ---------- Toasts ---------- */
+.toasts {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-size: 13px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  animation: rise 0.2s ease both;
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+.toast.error {
+  border-left-color: var(--danger);
+}
+
+.toast.out {
+  opacity: 0;
+  transform: translateY(6px);
 }

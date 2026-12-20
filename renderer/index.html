@@ -24,10 +24,11 @@
         <div class="sidebar-head">
           <span class="sidebar-title">Chats</span>
           <div class="sidebar-actions">
-            <button id="new-chat" class="icon-btn" title="New chat">＋</button>
+            <button id="new-chat" class="icon-btn" title="New chat (Ctrl+N)">＋</button>
             <button id="fav-filter" class="icon-btn" title="Show favorites only">☆</button>
           </div>
         </div>
+        <input id="chat-search" class="search-input" type="search" placeholder="Search chats…" />
         <div id="history-list" class="history-list"></div>
         <button id="clear-history" class="ghost-btn small full">Clear chats</button>
       </aside>
@@ -186,5 +187,6 @@
 
     <script src="platform.js"></script>
     <script src="app.js"></script>
+    <div id="toasts" class="toasts"></div>
   </body>
 </html>

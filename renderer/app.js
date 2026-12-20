@@ -17,6 +17,8 @@ const els = {
   resultsHead: $('#results-head'),
   resultsTitle: $('#results-title'),
   historyList: $('#history-list'),
+  search: $('#chat-search'),
+  toasts: $('#toasts'),
   newChat: $('#new-chat'),
   favFilter: $('#fav-filter'),
   clearHistory: $('#clear-history'),
@@ -93,16 +95,23 @@ function slug(str) {
     .slice(0, 40) || 'ideas';
 }
 
-async function copyText(text, btn) {
+function toast(message, kind = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.textContent = message;
+  els.toasts.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => el.remove(), 250);
+  }, 2400);
+}
+
+async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
-    if (btn) {
-      const old = btn.textContent;
-      btn.textContent = 'Copied ✓';
-      setTimeout(() => (btn.textContent = old), 1200);
-    }
+    toast('Copied to clipboard');
   } catch {
-    if (btn) btn.textContent = 'Copy failed';
+    toast('Copy failed', 'error');
   }
 }
 
@@ -280,10 +289,10 @@ function cardEl(idea, messageIndex, ideaIndex) {
   return card;
 }
 
-async function doCopy(messageIndex, ideaIndex, btn) {
+async function doCopy(messageIndex, ideaIndex) {
   const idea = ideaAt(messageIndex, ideaIndex);
   if (!idea) return;
-  await copyText(`${idea.title}\n\n${idea.pitch}${idea.twist ? `\n\nTwist: ${idea.twist}` : ''}`, btn);
+  await copyText(`${idea.title}\n\n${idea.pitch}${idea.twist ? `\n\nTwist: ${idea.twist}` : ''}`);
 }
 
 function doMore(messageIndex, ideaIndex) {
@@ -343,7 +352,7 @@ async function doReroll(messageIndex, ideaIndex, btn) {
 }
 
 function dispatchCardAction(act, messageIndex, ideaIndex, btn) {
-  if (act === 'copy') doCopy(messageIndex, ideaIndex, btn);
+  if (act === 'copy') doCopy(messageIndex, ideaIndex);
   else if (act === 'more') doMore(messageIndex, ideaIndex);
   else if (act === 'star') doStar(messageIndex, ideaIndex, btn);
   else if (act === 'reroll') doReroll(messageIndex, ideaIndex, btn);
@@ -368,6 +377,10 @@ async function handleMenuAction({ action, messageIndex, ideaIndex, id }) {
   }
   if (action === 'delete') {
     await deleteChat(id);
+    return;
+  }
+  if (action === 'rename') {
+    startRename(id);
     return;
   }
   if (typeof messageIndex !== 'number') return;
@@ -424,6 +437,17 @@ function renderChat(chat) {
       (m.ideas || []).forEach((idea, ii) => els.results.appendChild(cardEl(idea, mi, ii)));
     }
   }
+  const last = chat.messages[chat.messages.length - 1];
+  if (last && last.role === 'assistant') {
+    const bar = document.createElement('div');
+    bar.className = 'regen-bar';
+    const btn = document.createElement('button');
+    btn.className = 'ghost-btn small';
+    btn.textContent = '↻ Regenerate last answer';
+    btn.addEventListener('click', regenerate);
+    bar.appendChild(btn);
+    els.results.appendChild(bar);
+  }
   updateResultsHead();
 }
 
@@ -441,6 +465,22 @@ window.api.onIdea(({ idea, index }) => {
   updateResultsHead();
   scrollToBottom();
 });
+
+function controlsPayload() {
+  return {
+    count: Number(els.count.value),
+    tone: els.tone.value,
+    audience: els.audience.value.trim(),
+    constraints: els.constraints.value.trim(),
+    flavor: els.flavor.value,
+    temperature: temperature()
+  };
+}
+
+function autoGrow() {
+  els.topic.style.height = 'auto';
+  els.topic.style.height = `${Math.min(els.topic.scrollHeight, 180)}px`;
+}
 
 async function send() {
   if (busy) return;
@@ -462,18 +502,12 @@ async function send() {
   els.results.appendChild(bubble);
   scrollToBottom();
   els.topic.value = '';
+  autoGrow();
 
   const res = await window.api.send({
     chatId: activeChat ? activeChat.id : null,
     text,
-    controls: {
-      count: Number(els.count.value),
-      tone: els.tone.value,
-      audience: els.audience.value.trim(),
-      constraints: els.constraints.value.trim(),
-      flavor: els.flavor.value,
-      temperature: temperature()
-    }
+    controls: controlsPayload()
   });
 
   setLoading(false);
@@ -492,23 +526,61 @@ async function send() {
   renderHistory();
   highlightHistory();
   els.topic.placeholder = FOLLOWUP_PLACEHOLDER;
+  if (activeChat) window.api.setLastChat(activeChat.id);
   scrollToBottom();
 }
 
 els.generateBtn.addEventListener('click', send);
 els.topic.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send();
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    send();
+  }
 });
+els.topic.addEventListener('input', autoGrow);
+
+// Re-run the last user message and replace the last answer.
+async function regenerate() {
+  if (busy || !activeChat) return;
+  showError('');
+  setLoading(true);
+  pendingIdeas = [];
+
+  const lastMsgIndex = activeChat.messages.length - 1;
+  els.results.querySelectorAll(`.idea-card[data-msg="${lastMsgIndex}"]`).forEach((el) => el.remove());
+  const bar = els.results.querySelector('.regen-bar');
+  if (bar) bar.remove();
+
+  const res = await window.api.regenerate({ chatId: activeChat.id, controls: controlsPayload() });
+  setLoading(false);
+  if (!res.ok) {
+    showError(res.error);
+    renderChat(activeChat);
+    return;
+  }
+  chats = await window.api.history.list();
+  activeChat = chats.find((c) => c.id === res.chatId) || null;
+  renderChat(activeChat);
+  renderHistory();
+  highlightHistory();
+  scrollToBottom();
+}
 
 // ---------- Chats sidebar ----------
 function renderHistory() {
   els.historyList.innerHTML = '';
+  const query = els.search.value.trim().toLowerCase();
   const entries = chats.filter((entry) => {
-    if (!favOnly) return true;
-    return entry.messages.some((m) => m.role === 'assistant' && (m.ideas || []).some((i) => i.favorite));
+    if (favOnly && !entry.messages.some((m) => m.role === 'assistant' && (m.ideas || []).some((i) => i.favorite))) {
+      return false;
+    }
+    if (!query) return true;
+    const haystack = [entry.title, ...entry.messages.map((m) => m.content || '')].join(' ').toLowerCase();
+    return haystack.includes(query);
   });
   if (!entries.length) {
-    els.historyList.innerHTML = `<p class="history-empty">${favOnly ? 'No favorites yet.' : 'No chats yet.'}</p>`;
+    const msg = query ? 'No chats match your search.' : favOnly ? 'No favorites yet.' : 'No chats yet.';
+    els.historyList.innerHTML = `<p class="history-empty">${msg}</p>`;
     return;
   }
   for (const entry of entries) {
@@ -545,7 +617,42 @@ function loadChat(chat) {
   els.topic.placeholder = FOLLOWUP_PLACEHOLDER;
   renderChat(chat);
   highlightHistory();
+  window.api.setLastChat(chat.id);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function startRename(id) {
+  const item = els.historyList.querySelector(`.history-item[data-id="${CSS.escape(id)}"]`);
+  const span = item?.querySelector('.history-topic');
+  const chat = chats.find((c) => c.id === id);
+  if (!span || !chat) return;
+  const input = document.createElement('input');
+  input.className = 'rename-input';
+  input.value = chat.title;
+  span.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  const commit = async (save) => {
+    if (done) return;
+    done = true;
+    const title = input.value.trim();
+    if (save && title && title !== chat.title) {
+      const saved = await window.api.history.rename({ id, title });
+      if (saved) chat.title = saved;
+      if (activeChat && activeChat.id === id) {
+        activeChat.title = chat.title;
+        updateResultsHead();
+      }
+    }
+    renderHistory();
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') commit(true);
+    else if (e.key === 'Escape') commit(false);
+  });
+  input.addEventListener('blur', () => commit(true));
 }
 
 async function deleteChat(id) {
@@ -554,6 +661,7 @@ async function deleteChat(id) {
     activeChat = null;
     renderChat(null);
     els.topic.placeholder = FIRST_PLACEHOLDER;
+    window.api.setLastChat('');
   }
   await refreshHistory();
 }
@@ -564,6 +672,7 @@ els.newChat.addEventListener('click', () => {
   els.topic.placeholder = FIRST_PLACEHOLDER;
   renderChat(null);
   highlightHistory();
+  window.api.setLastChat('');
   els.topic.focus();
 });
 
@@ -579,6 +688,13 @@ els.historyList.addEventListener('click', async (e) => {
   if (chat) loadChat(chat);
 });
 
+els.historyList.addEventListener('dblclick', (e) => {
+  const item = e.target.closest('.history-item');
+  if (item) startRename(item.dataset.id);
+});
+
+els.search.addEventListener('input', renderHistory);
+
 els.favFilter.addEventListener('click', () => {
   favOnly = !favOnly;
   els.favFilter.textContent = favOnly ? '★' : '☆';
@@ -591,6 +707,7 @@ els.clearHistory.addEventListener('click', async () => {
   chats = [];
   activeChat = null;
   els.topic.placeholder = FIRST_PLACEHOLDER;
+  window.api.setLastChat('');
   renderHistory();
   renderChat(null);
 });
@@ -613,30 +730,35 @@ function toJson() {
   return JSON.stringify({ chat: activeChat?.title, exportedAt: new Date().toISOString(), ideas: chatIdeas() }, null, 2);
 }
 
+async function exportAs(format, content, suggestedName) {
+  const res = await window.api.saveExport({ format, content, suggestedName });
+  if (res.ok) toast(`Saved ${format === 'json' ? 'JSON' : 'Markdown'}`);
+  else if (!res.canceled) toast(res.error || 'Save failed', 'error');
+}
+
 els.copyAll.addEventListener('click', () => {
   const text = chatIdeas()
     .map((idea, i) => `${i + 1}. ${idea.title}\n${idea.pitch}${idea.twist ? `\nTwist: ${idea.twist}` : ''}`)
     .join('\n\n');
-  copyText(text, els.copyAll);
+  if (text) copyText(text);
 });
 
 els.saveMd.addEventListener('click', () => {
-  window.api.saveExport({
-    format: 'md',
-    content: toMarkdown(),
-    suggestedName: `spark-${slug(activeChat?.title || 'ideas')}.md`
-  });
+  exportAs('md', toMarkdown(), `spark-${slug(activeChat?.title || 'ideas')}.md`);
 });
 
 els.saveJson.addEventListener('click', () => {
-  window.api.saveExport({
-    format: 'json',
-    content: toJson(),
-    suggestedName: `spark-${slug(activeChat?.title || 'ideas')}.json`
-  });
+  exportAs('json', toJson(), `spark-${slug(activeChat?.title || 'ideas')}.json`);
 });
 
 // ---------- Init ----------
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
+    e.preventDefault();
+    els.newChat.click();
+  }
+});
+
 (async function init() {
   const v = await window.api.version();
   els.version.textContent = v ? `v${v}` : '';
@@ -647,5 +769,9 @@ els.saveJson.addEventListener('click', () => {
   if (!window.api.openDataFolder) els.openData.hidden = true;
   await refreshHistory();
   setupContextMenus();
-  renderChat(null);
+
+  const state = await window.api.getState();
+  const last = state.lastChatId ? chats.find((c) => c.id === state.lastChatId) : null;
+  if (last) loadChat(last);
+  else renderChat(null);
 })();

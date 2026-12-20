@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-19
+
+### Added
+- Quality-of-life batch:
+  - Enter sends, Shift+Enter adds a newline.
+  - Rename chats (double-click a chat title or right-click → Rename).
+  - Search chats from the sidebar.
+  - Window size/position and the last opened chat are restored on launch.
+  - Regenerate the last answer with one click.
+  - The message box grows with your text.
+  - Toasts for copy/save feedback.
+  - Ctrl+N starts a new chat.
+
 ## [1.4.0] - 2026-12-19
 
 ### Added

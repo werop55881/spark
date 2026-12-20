@@ -107,6 +107,9 @@ async function main() {
   assert.strictEqual(migrated.messages[1].ideas[0].title, 'Old idea');
   store.writeHistory([{ id: 'a', messages: [] }, { id: 'b', messages: [] }], 1);
   assert.strictEqual(store.readHistory().length, 1);
+  store.writeState({ lastChatId: 'x', window: { width: 800 } });
+  assert.strictEqual(store.readState().lastChatId, 'x');
+  assert.strictEqual(store.readState().window.width, 800);
   const oldDir = path.join(tmp, 'old');
   fs.mkdirSync(oldDir, { recursive: true });
   fs.writeFileSync(path.join(oldDir, 'config.json'), JSON.stringify({ apiKey: 'legacy' }));

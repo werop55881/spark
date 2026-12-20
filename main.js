@@ -12,9 +12,13 @@ store.migrateConfigFrom(path.join(path.dirname(store.dir), 'Idea Generator', 'co
 
 // ---------- Window ----------
 function createWindow() {
+  const state = store.readState();
+  const saved = state.window || {};
   const win = new BrowserWindow({
-    width: 1100,
-    height: 820,
+    width: saved.width || 1100,
+    height: saved.height || 820,
+    x: saved.x,
+    y: saved.y,
     minWidth: 760,
     minHeight: 560,
     backgroundColor: '#0e1116',
@@ -25,6 +29,14 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false
     }
+  });
+  if (saved.maximized) win.maximize();
+  win.on('close', () => {
+    const bounds = win.getBounds();
+    store.writeState({
+      ...store.readState(),
+      window: { ...bounds, maximized: win.isMaximized() }
+    });
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   return win;
@@ -39,6 +51,26 @@ function saveChat(chat) {
 }
 
 // ---------- Chat ----------
+async function streamAssistant(cfg, messages, controls, onIdea) {
+  const streamed = [];
+  const onDelta = makeLineParser((idea) => {
+    streamed.push(idea);
+    if (onIdea) onIdea(idea, streamed.length - 1);
+  });
+
+  const full = await callLLM(cfg, {
+    messages,
+    temperature: Number(controls.temperature) || 0.9,
+    stream: true,
+    onDelta
+  });
+
+  let ideas = streamed;
+  if (!ideas.length) ideas = parseIdeas(full);
+  if (!ideas.length) throw new Error('The model returned no ideas.');
+  return ideas;
+}
+
 async function sendMessage({ chatId, text, controls = {} }, onIdea) {
   const cfg = store.readConfig();
   const chats = store.readHistory();
@@ -69,25 +101,34 @@ async function sendMessage({ chatId, text, controls = {} }, onIdea) {
       : {})
   };
   const messages = buildChatMessages([...chat.messages, userMsg], { flavor: controls.flavor });
-
-  const streamed = [];
-  const onDelta = makeLineParser((idea) => {
-    streamed.push(idea);
-    if (onIdea) onIdea(idea, streamed.length - 1);
-  });
-
-  const full = await callLLM(cfg, {
-    messages,
-    temperature: Number(controls.temperature) || 0.9,
-    stream: true,
-    onDelta
-  });
-
-  let ideas = streamed;
-  if (!ideas.length) ideas = parseIdeas(full);
-  if (!ideas.length) throw new Error('The model returned no ideas.');
+  const ideas = await streamAssistant(cfg, messages, controls, onIdea);
 
   chat.messages.push(userMsg);
+  chat.messages.push({ role: 'assistant', content: '', ideas: ideas.map((i) => ({ ...i, favorite: false })) });
+  chat.updatedAt = Date.now();
+  saveChat(chat);
+
+  return {
+    chatId: chat.id,
+    messageIndex: chat.messages.length - 1,
+    ideas: chat.messages[chat.messages.length - 1].ideas
+  };
+}
+
+// Re-run the last user message, replacing the trailing assistant answer.
+async function regenerateChat({ chatId, controls = {} }, onIdea) {
+  const cfg = store.readConfig();
+  const chats = store.readHistory();
+  const chat = chats.find((c) => c.id === chatId);
+  if (!chat) throw new Error('Chat not found.');
+  while (chat.messages.length && chat.messages[chat.messages.length - 1].role === 'assistant') {
+    chat.messages.pop();
+  }
+  if (!chat.messages.length || chat.messages[chat.messages.length - 1].role !== 'user') {
+    throw new Error('Nothing to regenerate.');
+  }
+  const messages = buildChatMessages(chat.messages, { flavor: controls.flavor });
+  const ideas = await streamAssistant(cfg, messages, controls, onIdea);
   chat.messages.push({ role: 'assistant', content: '', ideas: ideas.map((i) => ({ ...i, favorite: false })) });
   chat.updatedAt = Date.now();
   saveChat(chat);
@@ -184,6 +225,18 @@ ipcMain.handle('chat:send', async (event, payload) => {
   }
 });
 
+ipcMain.handle('chat:regenerate', async (event, payload) => {
+  const sender = event.sender;
+  try {
+    const result = await regenerateChat(payload, (idea, index) => {
+      if (!sender.isDestroyed()) sender.send('ideas:idea', { idea, index });
+    });
+    return { ok: true, ...result };
+  } catch (err) {
+    return { ok: false, error: withHint(err.message) };
+  }
+});
+
 ipcMain.handle('ideas:reroll', async (_e, payload) => {
   try {
     return { ok: true, idea: await reroll(payload) };
@@ -209,6 +262,21 @@ ipcMain.handle('history:toggle-favorite', (_e, { chatId, messageIndex, ideaIndex
   idea.favorite = !idea.favorite;
   store.writeHistory(chats, store.readConfig().historyLimit);
   return idea.favorite;
+});
+ipcMain.handle('history:rename', (_e, { id, title }) => {
+  const chats = store.readHistory();
+  const chat = chats.find((c) => c.id === id);
+  if (!chat) return false;
+  chat.title = String(title || '').slice(0, 120) || chat.title;
+  store.writeHistory(chats, store.readConfig().historyLimit);
+  return chat.title;
+});
+
+// ---------- IPC: UI state ----------
+ipcMain.handle('state:get', () => store.readState());
+ipcMain.handle('state:set-last-chat', (_e, id) => {
+  store.writeState({ ...store.readState(), lastChatId: id || '' });
+  return true;
 });
 
 // ---------- IPC: export / links ----------
@@ -252,6 +320,7 @@ ipcMain.handle('menu:show', (event, payload = {}) => {
     const id = String(payload.id);
     template = [
       { label: 'Open', click: () => send('load', { id }) },
+      { label: 'Rename', click: () => send('rename', { id }) },
       { label: 'Delete', click: () => send('delete', { id }) }
     ];
   } else {
