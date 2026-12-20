@@ -279,6 +279,50 @@ ipcMain.handle('state:set-last-chat', (_e, id) => {
   return true;
 });
 
+// ---------- IPC: idea board ----------
+const BOARD_STATUSES = ['spark', 'exploring', 'building', 'parked'];
+
+ipcMain.handle('board:list', () => store.readBoard());
+ipcMain.handle('board:add', (_e, { idea, chatId, chatTitle } = {}) => {
+  if (!idea || !idea.title) return { ok: false, error: 'Missing idea.' };
+  const items = store.readBoard();
+  const existing = items.find((it) => it.idea.title === idea.title && it.idea.pitch === idea.pitch);
+  if (existing) return { ok: true, item: existing, duplicate: true };
+  const item = {
+    id: crypto.randomUUID(),
+    idea: {
+      title: String(idea.title),
+      pitch: String(idea.pitch || ''),
+      twist: String(idea.twist || '')
+    },
+    status: 'spark',
+    notes: '',
+    sourceChatId: chatId || null,
+    sourceTitle: chatTitle || '',
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  items.unshift(item);
+  store.writeBoard(items);
+  return { ok: true, item };
+});
+ipcMain.handle('board:update', (_e, { id, patch } = {}) => {
+  const items = store.readBoard();
+  const item = items.find((it) => it.id === id);
+  if (!item) return { ok: false, error: 'Not found.' };
+  if (patch && typeof patch === 'object') {
+    if (BOARD_STATUSES.includes(patch.status)) item.status = patch.status;
+    if (typeof patch.notes === 'string') item.notes = patch.notes.slice(0, 5000);
+  }
+  item.updatedAt = Date.now();
+  store.writeBoard(items);
+  return { ok: true, item };
+});
+ipcMain.handle('board:delete', (_e, id) => {
+  store.writeBoard(store.readBoard().filter((it) => it.id !== id));
+  return true;
+});
+
 // ---------- IPC: export / links ----------
 ipcMain.handle('export:save', async (_e, { format, content, suggestedName }) => {
   const filters =
@@ -314,6 +358,7 @@ ipcMain.handle('menu:show', (event, payload = {}) => {
       { label: 'Copy idea', click: () => send('copy', ref) },
       { label: 'Reroll', click: () => send('reroll', ref) },
       { label: 'Toggle favorite', click: () => send('star', ref) },
+      { label: 'Pin to board', click: () => send('pin', ref) },
       { label: 'More like this', click: () => send('more', ref) }
     ];
   } else if (payload.type === 'history') {

@@ -212,6 +212,49 @@
       localStorage.setItem(lastChatKey, id || '');
       return true;
     },
+    board: {
+      list: async () => {
+        try {
+          return JSON.parse(localStorage.getItem('spark.board')) || [];
+        } catch {
+          return [];
+        }
+      },
+      add: async ({ idea, chatId, chatTitle }) => {
+        if (!idea || !idea.title) return { ok: false, error: 'Missing idea.' };
+        const items = JSON.parse(localStorage.getItem('spark.board') || '[]');
+        const existing = items.find((it) => it.idea.title === idea.title && it.idea.pitch === idea.pitch);
+        if (existing) return { ok: true, item: existing, duplicate: true };
+        const item = {
+          id: uuid(),
+          idea: { title: String(idea.title), pitch: String(idea.pitch || ''), twist: String(idea.twist || '') },
+          status: 'spark',
+          notes: '',
+          sourceChatId: chatId || null,
+          sourceTitle: chatTitle || '',
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+        items.unshift(item);
+        localStorage.setItem('spark.board', JSON.stringify(items));
+        return { ok: true, item };
+      },
+      update: async ({ id, patch = {} }) => {
+        const items = JSON.parse(localStorage.getItem('spark.board') || '[]');
+        const item = items.find((it) => it.id === id);
+        if (!item) return { ok: false, error: 'Not found.' };
+        if (['spark', 'exploring', 'building', 'parked'].includes(patch.status)) item.status = patch.status;
+        if (typeof patch.notes === 'string') item.notes = patch.notes.slice(0, 5000);
+        item.updatedAt = Date.now();
+        localStorage.setItem('spark.board', JSON.stringify(items));
+        return { ok: true, item };
+      },
+      delete: async (id) => {
+        const items = JSON.parse(localStorage.getItem('spark.board') || '[]').filter((it) => it.id !== id);
+        localStorage.setItem('spark.board', JSON.stringify(items));
+        return true;
+      }
+    },
     saveExport: async ({ content, suggestedName, format }) => {
       const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown' });
       const a = document.createElement('a');

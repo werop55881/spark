@@ -110,6 +110,8 @@ async function main() {
   store.writeState({ lastChatId: 'x', window: { width: 800 } });
   assert.strictEqual(store.readState().lastChatId, 'x');
   assert.strictEqual(store.readState().window.width, 800);
+  store.writeBoard([{ id: 'p1', idea: { title: 'Board idea' }, status: 'spark', notes: '' }]);
+  assert.strictEqual(store.readBoard()[0].idea.title, 'Board idea');
   const oldDir = path.join(tmp, 'old');
   fs.mkdirSync(oldDir, { recursive: true });
   fs.writeFileSync(path.join(oldDir, 'config.json'), JSON.stringify({ apiKey: 'legacy' }));

@@ -12,6 +12,10 @@
         <span class="spark">✦</span>
         <h1>Spark</h1>
       </div>
+      <nav class="view-nav">
+        <button id="view-chats" class="view-btn active">Chats</button>
+        <button id="view-board" class="view-btn">Board</button>
+      </nav>
       <div class="topbar-actions">
         <span id="version" class="version"></span>
         <button id="theme-btn" class="icon-btn theme-btn" title="Toggle light/dark theme">🌙</button>
@@ -21,8 +25,7 @@
 
     <div class="layout">
       <aside class="sidebar">
-        <div class="sidebar-head">
-          <span class="sidebar-title">Chats</span>
+        <div class="sidebar-head">          <span class="sidebar-title">Chats</span>
           <div class="sidebar-actions">
             <button id="new-chat" class="icon-btn" title="New chat (Ctrl+N)">＋</button>
             <button id="fav-filter" class="icon-btn" title="Show favorites only">☆</button>
@@ -113,6 +116,14 @@
           <div id="composer-input-slot" class="topic-slot"></div>
         </div>
       </main>
+    </div>
+
+    <div id="board-view" class="board-view" hidden>
+      <div class="board-toolbar">
+        <h2>Idea Board</h2>
+        <span id="board-count" class="muted"></span>
+      </div>
+      <div id="board-columns" class="board-columns"></div>
     </div>
 
     <!-- Settings dialog -->

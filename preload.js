@@ -21,6 +21,12 @@ contextBridge.exposeInMainWorld('api', {
   },
   getState: () => ipcRenderer.invoke('state:get'),
   setLastChat: (id) => ipcRenderer.invoke('state:set-last-chat', id),
+  board: {
+    list: () => ipcRenderer.invoke('board:list'),
+    add: (payload) => ipcRenderer.invoke('board:add', payload),
+    update: (payload) => ipcRenderer.invoke('board:update', payload),
+    delete: (id) => ipcRenderer.invoke('board:delete', id)
+  },
   saveExport: (payload) => ipcRenderer.invoke('export:save', payload),
   showContextMenu: (payload) => ipcRenderer.invoke('menu:show', payload),
   onMenuAction: (cb) => {

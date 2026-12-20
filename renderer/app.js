@@ -45,7 +45,13 @@ const els = {
   clearData: $('#clear-data'),
   saveSettings: $('#save-settings'),
   testConn: $('#test-conn'),
-  connStatus: $('#conn-status')
+  connStatus: $('#conn-status'),
+  viewChats: $('#view-chats'),
+  viewBoard: $('#view-board'),
+  chatView: $('#chat-view'),
+  boardView: $('#board-view'),
+  boardColumns: $('#board-columns'),
+  boardCount: $('#board-count')
 };
 
 const FIRST_PLACEHOLDER = 'e.g. cozy video games, sustainable packaging, sci-fi short stories…';
@@ -55,6 +61,8 @@ const FOLLOWUP_PLACEHOLDER = 'Follow-up: "make #2 cozier", "more like the bakery
 let chats = [];
 let activeChat = null;
 let pendingIdeas = [];
+let boardItems = [];
+let currentView = 'chats';
 let favOnly = false;
 let busy = false;
 let config = null;
@@ -280,6 +288,7 @@ function cardEl(idea, messageIndex, ideaIndex) {
       <h3>${esc(idea.title)}</h3>
       <div class="card-tools">
         <button class="icon-btn star ${idea.favorite ? 'on' : ''}" data-act="star" title="Favorite">${idea.favorite ? '★' : '☆'}</button>
+        <button class="icon-btn" data-act="pin" title="Pin to board">📌</button>
         <button class="icon-btn" data-act="reroll" title="Reroll this idea">⟳</button>
       </div>
     </div>
@@ -355,10 +364,27 @@ async function doReroll(messageIndex, ideaIndex, btn) {
   if (card) card.replaceWith(cardEl(ideaAt(messageIndex, ideaIndex), messageIndex, ideaIndex));
 }
 
+async function doPin(messageIndex, ideaIndex) {
+  const idea = ideaAt(messageIndex, ideaIndex);
+  if (!idea) return;
+  const res = await window.api.board.add({
+    idea,
+    chatId: activeChat?.id,
+    chatTitle: activeChat?.title
+  });
+  if (!res.ok) {
+    toast(res.error || 'Pin failed', 'error');
+    return;
+  }
+  toast(res.duplicate ? 'Already on the board' : 'Pinned to board 📌');
+  if (currentView === 'board') loadBoard();
+}
+
 function dispatchCardAction(act, messageIndex, ideaIndex, btn) {
   if (act === 'copy') doCopy(messageIndex, ideaIndex);
   else if (act === 'more') doMore(messageIndex, ideaIndex);
   else if (act === 'star') doStar(messageIndex, ideaIndex, btn);
+  else if (act === 'pin') doPin(messageIndex, ideaIndex);
   else if (act === 'reroll') doReroll(messageIndex, ideaIndex, btn);
 }
 
@@ -764,6 +790,132 @@ els.saveMd.addEventListener('click', () => {
 els.saveJson.addEventListener('click', () => {
   exportAs('json', toJson(), `spark-${slug(activeChat?.title || 'ideas')}.json`);
 });
+
+// ---------- Idea board ----------
+const BOARD_STATUSES = [
+  { key: 'spark', label: '✦ Spark' },
+  { key: 'exploring', label: 'Exploring' },
+  { key: 'building', label: 'Building' },
+  { key: 'parked', label: 'Parked' }
+];
+
+async function switchView(view) {
+  currentView = view === 'board' ? 'board' : 'chats';
+  els.chatView.hidden = currentView !== 'chats';
+  els.boardView.hidden = currentView !== 'board';
+  els.viewChats.classList.toggle('active', currentView === 'chats');
+  els.viewBoard.classList.toggle('active', currentView === 'board');
+  if (currentView === 'board') await loadBoard();
+}
+
+async function loadBoard() {
+  boardItems = await window.api.board.list();
+  renderBoard();
+}
+
+function boardCardEl(item) {
+  const card = document.createElement('article');
+  card.className = 'board-card';
+  card.draggable = true;
+  card.dataset.id = item.id;
+  card.innerHTML = `
+    <div class="board-card-head">
+      <h4>${esc(item.idea.title)}</h4>
+      <button class="icon-btn" data-del title="Remove from board">×</button>
+    </div>
+    <p class="board-pitch">${esc(item.idea.pitch)}</p>
+    ${item.idea.twist ? `<p class="twist">${esc(item.idea.twist)}</p>` : ''}
+    ${item.sourceTitle ? `<span class="board-source">from “${esc(item.sourceTitle)}”</span>` : ''}
+    <textarea class="board-notes" rows="1" placeholder="Notes…">${esc(item.notes || '')}</textarea>
+  `;
+  return card;
+}
+
+function renderBoard() {
+  els.boardColumns.innerHTML = '';
+  els.boardCount.textContent = `${boardItems.length} idea${boardItems.length === 1 ? '' : 's'}`;
+  for (const status of BOARD_STATUSES) {
+    const items = boardItems.filter((it) => it.status === status.key);
+    const col = document.createElement('div');
+    col.className = 'board-column';
+    col.dataset.status = status.key;
+    col.innerHTML = `
+      <div class="board-column-head">
+        <span>${status.label}</span>
+        <span class="board-column-count">${items.length}</span>
+      </div>
+      <div class="board-column-body"></div>
+    `;
+    const body = col.querySelector('.board-column-body');
+    if (!items.length) body.innerHTML = '<p class="board-empty">Drop ideas here</p>';
+    for (const item of items) body.appendChild(boardCardEl(item));
+    els.boardColumns.appendChild(col);
+  }
+}
+
+els.boardColumns.addEventListener('click', async (e) => {
+  const del = e.target.closest('[data-del]');
+  if (!del) return;
+  const card = del.closest('.board-card');
+  await window.api.board.delete(card.dataset.id);
+  toast('Removed from board');
+  loadBoard();
+});
+
+els.boardColumns.addEventListener('change', async (e) => {
+  const notes = e.target.closest('.board-notes');
+  if (!notes) return;
+  const card = notes.closest('.board-card');
+  const item = boardItems.find((it) => it.id === card.dataset.id);
+  if (!item || item.notes === notes.value) return;
+  await window.api.board.update({ id: item.id, patch: { notes: notes.value } });
+  item.notes = notes.value;
+});
+
+els.boardColumns.addEventListener('dragstart', (e) => {
+  const card = e.target.closest('.board-card');
+  if (!card) return;
+  card.classList.add('dragging');
+  e.dataTransfer.setData('text/plain', card.dataset.id);
+  e.dataTransfer.effectAllowed = 'move';
+});
+
+els.boardColumns.addEventListener('dragend', (e) => {
+  const card = e.target.closest('.board-card');
+  if (card) card.classList.remove('dragging');
+  document.querySelectorAll('.board-column.drag-over').forEach((c) => c.classList.remove('drag-over'));
+});
+
+els.boardColumns.addEventListener('dragover', (e) => {
+  const col = e.target.closest('.board-column');
+  if (!col) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.board-column.drag-over').forEach((c) => {
+    if (c !== col) c.classList.remove('drag-over');
+  });
+  col.classList.add('drag-over');
+});
+
+els.boardColumns.addEventListener('dragleave', (e) => {
+  const col = e.target.closest('.board-column');
+  if (col && !col.contains(e.relatedTarget)) col.classList.remove('drag-over');
+});
+
+els.boardColumns.addEventListener('drop', async (e) => {
+  const col = e.target.closest('.board-column');
+  if (!col) return;
+  e.preventDefault();
+  col.classList.remove('drag-over');
+  const id = e.dataTransfer.getData('text/plain');
+  const item = boardItems.find((it) => it.id === id);
+  if (!item || item.status === col.dataset.status) return;
+  await window.api.board.update({ id, patch: { status: col.dataset.status } });
+  loadBoard();
+});
+
+els.viewChats.addEventListener('click', () => switchView('chats'));
+els.viewBoard.addEventListener('click', () => switchView('board'));
 
 // ---------- Init ----------
 document.addEventListener('keydown', (e) => {

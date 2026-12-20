@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-20
+
+### Added
+- Idea Board: pin ideas from any chat (📌 on the card, or right-click → Pin to
+  board) and manage them on a four-column board:
+  Spark → Exploring → Building → Parked.
+- Board cards can be dragged between columns and have inline notes.
+- View switcher in the title bar (Chats / Board).
+- The board is stored separately (`board.json`); the web version keeps it in localStorage.
+
 ## [1.5.2] - 2026-12-20
 
 ### Fixed
