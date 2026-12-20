@@ -93,3 +93,20 @@ Versions follow `MainVersion.SecondaryVersion.Other` (SemVer):
 
 When a higher number increases, the lower ones reset to `0`. The version is
 shown in the title bar and documented in `CHANGELOG.md`.
+
+### Major release names
+
+Every `x.0.0` release gets a constellation name, in this fixed order:
+
+| Version | Name |
+| ------- | ---- |
+| 1.0.0 | Orion |
+| 2.0.0 | Lyra |
+| 3.0.0 | Cygnus |
+| 4.0.0 | Draco |
+| 5.0.0 | Aquila |
+| 6.0.0 | Vela |
+| 7.0.0 | Pegasus |
+| 8.0.0 | Phoenix |
+| 9.0.0 | Hydra |
+| 10.0.0 | Andromeda |

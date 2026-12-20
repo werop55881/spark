@@ -18,7 +18,7 @@ _Turn any idea into a working mini web app._
   strict CSP (no network access) on top of the iframe sandbox.
 - Web endpoint `/api/prototype` for the same feature.
 
-## [3.0.0] - 2026-12-20
+## [3.0.0] "Cygnus" - 2026-12-20
 
 _Expand one idea into a structured plan._
 
@@ -65,7 +65,7 @@ _The board actually opens._
 - The Board view crashed on open (`#chat-view` was missing), so pinned ideas
   never appeared. Pinning itself already worked and saved the ideas.
 
-## [2.0.0] - 2026-12-20
+## [2.0.0] "Lyra" - 2026-12-20
 
 _Ideas get a home: a four-column board._
 
@@ -206,7 +206,7 @@ _Right-click menus everywhere._
 ### Fixed
 - Web streaming could duplicate ideas when the model response ended with a newline.
 
-## [1.0.0] - 2026-12-19
+## [1.0.0] "Orion" - 2026-12-19
 
 _The first release: an LLM idea generator for desktop._
 
