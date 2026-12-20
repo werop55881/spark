@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-20
+
+### Added
+- Bring ideas to life: the ⚡ button on a board card builds a small working HTML
+  prototype of the idea and previews it in a sandboxed iframe. Prototypes are
+  saved on the card, can be rebuilt, and exported as `.html`. The preview gets a
+  strict CSP (no network access) on top of the iframe sandbox.
+- Web endpoint `/api/prototype` for the same feature.
+
 ## [3.0.0] - 2026-12-20
 
 ### Added

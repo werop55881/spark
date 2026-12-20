@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron')
 const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
-const { buildPrompt, buildRemixPrompt, buildDevelopPrompt, parseDevelopment, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('./lib/llm');
+const { buildPrompt, buildRemixPrompt, buildDevelopPrompt, parseDevelopment, buildPrototypePrompt, parsePrototype, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('./lib/llm');
 const { createStore } = require('./lib/store');
 
 const store = createStore(app.getPath('userData'));
@@ -279,6 +279,22 @@ ipcMain.handle('ideas:develop', async (_e, { idea, flavor } = {}) => {
   }
 });
 
+// Build a small self-contained HTML prototype for an idea.
+ipcMain.handle('ideas:prototype', async (_e, { idea, development } = {}) => {
+  try {
+    if (!idea?.title) throw new Error('Missing idea.');
+    const cfg = store.readConfig();
+    const full = await callLLM(cfg, {
+      messages: buildPrototypePrompt({ idea, development }),
+      temperature: 0.8,
+      stream: false
+    });
+    return { ok: true, html: parsePrototype(full) };
+  } catch (err) {
+    return { ok: false, error: withHint(err.message) };
+  }
+});
+
 // ---------- IPC: chats (history) ----------
 ipcMain.handle('history:list', () => store.readHistory());
 ipcMain.handle('history:delete', (_e, id) => {
@@ -348,6 +364,7 @@ ipcMain.handle('board:update', (_e, { id, patch } = {}) => {
     if (BOARD_STATUSES.includes(patch.status)) item.status = patch.status;
     if (typeof patch.notes === 'string') item.notes = patch.notes.slice(0, 5000);
     if (patch.development && typeof patch.development === 'object') item.development = patch.development;
+    if (typeof patch.prototype === 'string') item.prototype = patch.prototype.slice(0, 300000);
   }
   item.updatedAt = Date.now();
   store.writeBoard(items);
@@ -363,7 +380,9 @@ ipcMain.handle('export:save', async (_e, { format, content, suggestedName }) => 
   const filters =
     format === 'json'
       ? [{ name: 'JSON', extensions: ['json'] }]
-      : [{ name: 'Markdown', extensions: ['md'] }];
+      : format === 'html'
+        ? [{ name: 'HTML', extensions: ['html'] }]
+        : [{ name: 'Markdown', extensions: ['md'] }];
   const { canceled, filePath } = await dialog.showSaveDialog({ defaultPath: suggestedName, filters });
   if (canceled || !filePath) return { ok: false, canceled: true };
   try {

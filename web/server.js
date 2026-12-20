@@ -9,7 +9,7 @@
 const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs');
-const { buildPrompt, buildRemixPrompt, buildDevelopPrompt, parseDevelopment, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('../lib/llm');
+const { buildPrompt, buildRemixPrompt, buildDevelopPrompt, parseDevelopment, buildPrototypePrompt, parsePrototype, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('../lib/llm');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'renderer');
@@ -160,12 +160,28 @@ async function handleDevelop(req, res) {
   }
 }
 
+async function handlePrototype(req, res) {
+  try {
+    const { idea, development } = await readBody(req);
+    if (!idea?.title) return sendJson(res, 400, { error: 'Missing idea.' });
+    const full = await callLLM(cfg, {
+      messages: buildPrototypePrompt({ idea, development }),
+      temperature: 0.8,
+      stream: false
+    });
+    sendJson(res, 200, { html: parsePrototype(full) });
+  } catch (err) {
+    sendJson(res, 500, { error: err.message });
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'POST' && req.url === '/api/chat') return await handleChat(req, res);
     if (req.method === 'POST' && req.url === '/api/reroll') return await handleReroll(req, res);
     if (req.method === 'POST' && req.url === '/api/remix') return await handleRemix(req, res);
     if (req.method === 'POST' && req.url === '/api/develop') return await handleDevelop(req, res);
+    if (req.method === 'POST' && req.url === '/api/prototype') return await handlePrototype(req, res);
     if (req.method === 'GET') return serveStatic(req, res);
     res.writeHead(405);
     res.end('Method not allowed');

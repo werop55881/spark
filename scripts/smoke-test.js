@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const assert = require('node:assert');
 
 const ROOT = path.join(__dirname, '..');
-const { callLLM, makeLineParser, parseIdeas, buildPrompt, buildChatMessages, buildRemixPrompt, buildDevelopPrompt, parseDevelopment } = require(path.join(ROOT, 'lib', 'llm.js'));
+const { callLLM, makeLineParser, parseIdeas, buildPrompt, buildChatMessages, buildRemixPrompt, buildDevelopPrompt, parseDevelopment, parsePrototype } = require(path.join(ROOT, 'lib', 'llm.js'));
 const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
 
 const IDEAS = [
@@ -33,6 +33,10 @@ const mock = http.createServer((req, res) => {
       if (JSON.stringify(reqJson.messages || []).includes('idea developer')) {
         const dev = { name: 'Moss FM', pitch: 'Plant radio.', audience: 'Plant lovers', strengths: ['calm'], critique: ['niche'], firstSteps: ['prototype'], risks: ['hardware'], verdict: 'Worth a try.' };
         return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(dev) } }] }));
+      }
+      if (JSON.stringify(reqJson.messages || []).includes('front-end prototyper')) {
+        const html = '```html\n<!doctype html><html><head><title>Proto</title></head><body><h1>Proto</h1><button>Click</button></body></html>\n```';
+        return res.end(JSON.stringify({ choices: [{ message: { content: html } }] }));
       }
       return res.end(JSON.stringify({ choices: [{ message: { content: JSONL } }] }));
     }
@@ -96,6 +100,13 @@ async function main() {
   assert.strictEqual(dev.name, 'N');
   assert.deepStrictEqual(dev.firstSteps, ['y']);
   console.log('ok - develop prompt + parse');
+
+  // 3e. Prototype parse
+  const proto = parsePrototype('```html\n<html><body><h1>Hi</h1></body></html>\n```');
+  assert.ok(proto.startsWith('<!doctype html>'));
+  assert.ok(proto.includes('<h1>Hi</h1>'));
+  assert.throws(() => parsePrototype('no html here'), /no prototype/);
+  console.log('ok - prototype parse');
 
   // 4. Store round-trip + migration
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-store-'));
@@ -190,6 +201,15 @@ async function main() {
   const devData = await devRes.json();
   assert.strictEqual(devData.development.name, 'Moss FM');
   console.log('ok - web develop');
+
+  const protoRes = await fetch('http://localhost:4124/api/prototype', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idea: IDEAS[0] })
+  });
+  const protoData = await protoRes.json();
+  assert.ok(protoData.html?.includes('<h1>Proto</h1>'));
+  console.log('ok - web prototype');
 
   web.kill();
   mock.close();

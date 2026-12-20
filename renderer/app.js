@@ -62,7 +62,13 @@ const els = {
   developTitle: $('#develop-title'),
   developBody: $('#develop-body'),
   developRedo: $('#develop-redo'),
-  developClose: $('#develop-close')
+  developClose: $('#develop-close'),
+  prototypeDialog: $('#prototype-dialog'),
+  prototypeTitle: $('#prototype-title'),
+  prototypeFrame: $('#prototype-frame'),
+  prototypeRebuild: $('#prototype-rebuild'),
+  prototypeSave: $('#prototype-save'),
+  prototypeClose: $('#prototype-close')
 };
 
 const FIRST_PLACEHOLDER = 'e.g. cozy video games, sustainable packaging, sci-fi short stories…';
@@ -796,7 +802,8 @@ function toJson() {
 
 async function exportAs(format, content, suggestedName) {
   const res = await window.api.saveExport({ format, content, suggestedName });
-  if (res.ok) toast(`Saved ${format === 'json' ? 'JSON' : 'Markdown'}`);
+  const label = format === 'json' ? 'JSON' : format === 'html' ? 'HTML' : 'Markdown';
+  if (res.ok) toast(`Saved ${label}`);
   else if (!res.canceled) toast(res.error || 'Save failed', 'error');
 }
 
@@ -848,6 +855,7 @@ function boardCardEl(item) {
       <h4>${esc(item.idea.title)}</h4>
       <div class="board-card-tools">
         <button class="icon-btn" data-develop title="Develop this idea">✎</button>
+        <button class="icon-btn" data-build title="Build a prototype">⚡</button>
         <button class="icon-btn" data-del title="Remove from board">×</button>
       </div>
     </div>
@@ -896,6 +904,13 @@ els.boardColumns.addEventListener('click', async (e) => {
     const card = dev.closest('.board-card');
     const item = boardItems.find((it) => it.id === card.dataset.id);
     if (item) developItem(item);
+    return;
+  }
+  const build = e.target.closest('[data-build]');
+  if (build) {
+    const card = build.closest('.board-card');
+    const item = boardItems.find((it) => it.id === card.dataset.id);
+    if (item) buildPrototype(item);
     return;
   }
   const del = e.target.closest('[data-del]');
@@ -1125,6 +1140,59 @@ els.developRedo.addEventListener('click', () => {
 });
 
 els.developClose.addEventListener('click', () => els.developDialog.close());
+
+// ---------- Prototype ----------
+let prototypeTarget = null;
+let prototypeHtml = '';
+
+// Keep the LLM-written page from reaching the network or the parent window.
+// (The iframe is sandboxed without allow-same-origin as well.)
+function safePrototype(html) {
+  const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:;">`;
+  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => m + csp);
+  if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, (m) => m + csp);
+  return csp + html;
+}
+
+function showPrototype(html) {
+  prototypeHtml = html;
+  els.prototypeFrame.srcdoc = safePrototype(html);
+}
+
+async function buildPrototype(item, force = false) {
+  prototypeTarget = item;
+  els.prototypeTitle.textContent = item.idea.title;
+  if (!els.prototypeDialog.open) els.prototypeDialog.showModal();
+  if (item.prototype && !force) {
+    showPrototype(item.prototype);
+    return;
+  }
+  els.prototypeFrame.srcdoc = '<p style="font-family:sans-serif;padding:20px;color:#555">Building prototype…</p>';
+  els.prototypeRebuild.disabled = true;
+  const res = await window.api.prototype({ idea: item.idea, development: item.development || null });
+  els.prototypeRebuild.disabled = false;
+  if (!res.ok) {
+    els.prototypeFrame.srcdoc = `<p style="font-family:sans-serif;padding:20px;color:#b00020">${esc(res.error)}</p>`;
+    return;
+  }
+  item.prototype = res.html;
+  await window.api.board.update({ id: item.id, patch: { prototype: res.html } });
+  showPrototype(res.html);
+}
+
+els.prototypeRebuild.addEventListener('click', () => {
+  if (prototypeTarget) buildPrototype(prototypeTarget, true);
+});
+
+els.prototypeClose.addEventListener('click', () => {
+  els.prototypeDialog.close();
+  els.prototypeFrame.srcdoc = '';
+});
+
+els.prototypeSave.addEventListener('click', () => {
+  if (!prototypeHtml) return;
+  exportAs('html', prototypeHtml, `spark-${slug(prototypeTarget?.idea.title || 'prototype')}.html`);
+});
 
 // ---------- Init ----------
 document.addEventListener('keydown', (e) => {
