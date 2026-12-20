@@ -204,6 +204,16 @@ els.testConn.addEventListener('click', async () => {
   };
   await persistConfig();
   const res = await window.api.testConnection();
+  if (res.ok && Array.isArray(res.models) && res.models.length) {
+    const list = document.getElementById('model-list');
+    list.innerHTML = res.models.map((m) => `<option value="${esc(m)}"></option>`).join('');
+    const current = els.cfgModel.value.trim();
+    if (!current || !res.models.includes(current)) {
+      els.connStatus.textContent = `Connection OK - "${current || '(empty)'}" is not a model id here, pick one from the Model field's suggestions`;
+      els.connStatus.className = 'conn-status bad';
+      return;
+    }
+  }
   els.connStatus.textContent = res.ok ? (res.message || 'OK') : res.error || 'Failed';
   els.connStatus.className = `conn-status ${res.ok ? 'ok' : 'bad'}`;
 });

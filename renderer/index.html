@@ -114,7 +114,8 @@
         <input id="cfg-base" type="text" placeholder="https://api.openai.com/v1" />
 
         <label class="field-label" for="cfg-model">Model</label>
-        <input id="cfg-model" type="text" placeholder="gpt-4o-mini" />
+        <input id="cfg-model" type="text" placeholder="gpt-4o-mini" list="model-list" autocomplete="off" />
+        <datalist id="model-list"></datalist>
 
         <label class="field-label" for="cfg-key">API key</label>
         <input id="cfg-key" type="password" placeholder="sk-…" autocomplete="off" />

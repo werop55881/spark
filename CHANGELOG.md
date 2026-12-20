@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-19
+
+### Fixed
+- Model errors now explain how to fix them: after a successful connection test
+  the Model field suggests the provider's real model ids, and a "model does not
+  exist" API error points to Settings.
+
 ## [1.3.2] - 2026-12-19
 
 ### Fixed

@@ -104,7 +104,9 @@ ipcMain.handle('config:test', async () => {
           : '';
       return { ok: false, error: `HTTP ${res.status} from ${url}${detail ? ` (${detail})` : ''}${hint}` };
     }
-    return { ok: true, message: 'Connection OK' };
+    const data = await res.json().catch(() => ({}));
+    const models = Array.isArray(data?.data) ? data.data.map((m) => m.id).filter(Boolean) : [];
+    return { ok: true, message: 'Connection OK', models };
   } catch (err) {
     return { ok: false, error: `${err.message} (${url})` };
   }
@@ -113,6 +115,13 @@ ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:open-data-folder', () => shell.openPath(store.dir));
 
 // ---------- IPC: ideas ----------
+function withHint(message) {
+  if (/model_not_found|does not exist or you do not have access/i.test(message)) {
+    return `${message} - check the Model field in Settings (it needs the exact model id, e.g. llama-3.3-70b-versatile for Groq).`;
+  }
+  return message;
+}
+
 ipcMain.handle('ideas:generate', async (event, options) => {
   const sender = event.sender;
   const send = (channel, payload) => {
@@ -123,7 +132,7 @@ ipcMain.handle('ideas:generate', async (event, options) => {
     send('ideas:done', { historyId: result.historyId });
     return { ok: true, ...result };
   } catch (err) {
-    return { ok: false, error: err.message };
+    return { ok: false, error: withHint(err.message) };
   }
 });
 
@@ -131,7 +140,7 @@ ipcMain.handle('ideas:reroll', async (_e, payload) => {
   try {
     return { ok: true, idea: await reroll(payload) };
   } catch (err) {
-    return { ok: false, error: err.message };
+    return { ok: false, error: withHint(err.message) };
   }
 });
 
