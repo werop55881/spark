@@ -83,13 +83,13 @@ scripts/
 
 ## Versioning
 
-Versions follow `MainVersion.SecondaryVersion.Bugfix` (SemVer):
+Versions follow `MainVersion.SecondaryVersion.Other` (SemVer):
 
 | Segment | Meaning | Example |
 | ------- | ------- | ------- |
 | MainVersion | breaking changes, big redesigns | `2.0.0` |
 | SecondaryVersion | new features | `1.3.0` |
-| Bugfix | cleanups, refactors and bug fixes | `1.2.1` |
+| Other | cleanups, refactors and bug fixes | `1.2.1` |
 
 When a higher number increases, the lower ones reset to `0`. The version is
 shown in the title bar and documented in `CHANGELOG.md`.
