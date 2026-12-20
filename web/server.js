@@ -84,7 +84,7 @@ function serveStatic(req, res) {
 }
 
 async function handleChat(req, res) {
-  const { messages, flavor, temperature } = await readBody(req);
+  const { messages, flavor, temperature, customPrompt } = await readBody(req);
   if (!Array.isArray(messages) || !messages.length) return sendJson(res, 400, { error: 'Missing messages.' });
   if (!cfg.apiKey) return sendJson(res, 500, { error: 'Server has no SPARK_API_KEY configured.' });
 
@@ -102,7 +102,7 @@ async function handleChat(req, res) {
 
   try {
     const full = await callLLM(cfg, {
-      messages: buildChatMessages(messages, { flavor }),
+      messages: buildChatMessages(messages, { flavor, extra: customPrompt }),
       temperature: Number(temperature) || 0.9,
       stream: true,
       onDelta
@@ -186,6 +186,35 @@ async function handlePrototype(req, res) {
   }
 }
 
+async function handleTitle(req, res) {
+  try {
+    const { firstMessage, ideas } = await readBody(req);
+    if (!cfg.apiKey) return sendJson(res, 500, { error: 'Server has no SPARK_API_KEY configured.' });
+    const text = await callLLM(cfg, {
+      messages: [
+        {
+          role: 'system',
+          content:
+            'Reply with only a short title (2-6 words, no quotes, no trailing punctuation) for a conversation.'
+        },
+        {
+          role: 'user',
+          content: `First message: ${firstMessage || ''}\nIdeas: ${(ideas || []).slice(0, 3).join('; ')}`
+        }
+      ],
+      temperature: 0.3,
+      stream: false
+    });
+    const title = String(text)
+      .trim()
+      .replace(/^["'#\s]+|["'.\s]+$/g, '')
+      .slice(0, 60);
+    sendJson(res, 200, { title });
+  } catch (err) {
+    sendJson(res, 500, { error: err.message });
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'POST' && req.url === '/api/chat') return await handleChat(req, res);
@@ -193,6 +222,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/api/remix') return await handleRemix(req, res);
     if (req.method === 'POST' && req.url === '/api/develop') return await handleDevelop(req, res);
     if (req.method === 'POST' && req.url === '/api/prototype') return await handlePrototype(req, res);
+    if (req.method === 'POST' && req.url === '/api/title') return await handleTitle(req, res);
     if (req.method === 'GET') return serveStatic(req, res);
     res.writeHead(405);
     res.end('Method not allowed');

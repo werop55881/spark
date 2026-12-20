@@ -129,6 +129,12 @@
       <div class="board-toolbar">
         <h2>Idea Board</h2>
         <span id="board-count" class="muted"></span>
+        <input
+          id="board-search"
+          class="search-input board-search"
+          type="search"
+          placeholder="Filter board…"
+        />
         <div class="board-actions">
           <button id="board-remix" class="ghost-btn small" hidden>✦ Remix two</button>
           <button id="board-tournament" class="ghost-btn small" hidden>🏆 Tournament</button>
@@ -249,8 +255,18 @@
             <input id="cfg-history-limit" type="number" min="10" max="1000" step="10" />
           </div>
         </div>
+        <label class="field-label" for="cfg-prompt"
+          >House style <span class="muted">(extra instructions for every chat)</span></label
+        >
+        <textarea
+          id="cfg-prompt"
+          rows="2"
+          placeholder="e.g. Prefer short, concrete ideas. Avoid puns."
+        ></textarea>
         <div class="row">
           <button id="open-data" type="button" class="ghost-btn small">Open data folder</button>
+          <button id="export-data" type="button" class="ghost-btn small">Export data…</button>
+          <button id="import-data" type="button" class="ghost-btn small">Import data…</button>
           <button id="clear-data" type="button" class="ghost-btn small danger">Clear history</button>
         </div>
 

@@ -241,7 +241,8 @@ function controlsPayload() {
     audience: els.audience.value.trim(),
     constraints: els.constraints.value.trim(),
     flavor: els.flavor.value,
-    temperature: temperature()
+    temperature: temperature(),
+    customPrompt: config?.customPrompt || ''
   };
 }
 
@@ -427,6 +428,7 @@ function startRename(id) {
 }
 
 async function deleteChat(id) {
+  const entry = chats.find((h) => h.id === id);
   await window.api.history.delete(id);
   if (activeChat && activeChat.id === id) {
     activeChat = null;
@@ -435,6 +437,16 @@ async function deleteChat(id) {
     window.api.setLastChat('');
   }
   await refreshHistory();
+  if (entry) {
+    toast('Chat deleted', 'info', {
+      label: 'Undo',
+      onClick: async () => {
+        await window.api.history.restore(entry);
+        await refreshHistory();
+        toast('Chat restored');
+      }
+    });
+  }
 }
 
 els.newChat.addEventListener('click', () => {

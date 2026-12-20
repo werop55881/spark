@@ -40,16 +40,34 @@ function boardCardEl(item) {
     <p class="board-pitch">${esc(item.idea.pitch)}</p>
     ${item.idea.twist ? `<p class="twist">${esc(item.idea.twist)}</p>` : ''}
     ${item.sourceTitle ? `<span class="board-source">from “${esc(item.sourceTitle)}”</span>` : ''}
+    <div class="board-tags">
+      ${(item.tags || []).map((t) => `<span class="tag" style="--h:${tagHue(t)}">${esc(t)}</span>`).join('')}
+    </div>
+    <input class="board-tag-input" type="text" placeholder="+ tags" value="${esc((item.tags || []).join(', '))}" />
     <textarea class="board-notes" rows="1" placeholder="Notes…">${esc(item.notes || '')}</textarea>
   `;
   return card;
 }
 
+function tagHue(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
+  return h;
+}
+
 function renderBoard() {
   els.boardColumns.innerHTML = '';
-  els.boardCount.textContent = `${boardItems.length} idea${boardItems.length === 1 ? '' : 's'}`;
+  const query = els.boardSearch.value.trim().toLowerCase();
+  const matches = (it) => {
+    if (!query) return true;
+    const hay = [it.idea.title, it.idea.pitch, it.notes || '', ...(it.tags || [])].join(' ').toLowerCase();
+    return hay.includes(query);
+  };
+  els.boardCount.textContent = query
+    ? `${boardItems.filter(matches).length} of ${boardItems.length} ideas`
+    : `${boardItems.length} idea${boardItems.length === 1 ? '' : 's'}`;
   for (const status of BOARD_STATUSES) {
-    const items = boardItems.filter((it) => it.status === status.key);
+    const items = boardItems.filter((it) => it.status === status.key && matches(it));
     const col = document.createElement('div');
     col.className = 'board-column';
     col.dataset.status = status.key;
@@ -94,9 +112,19 @@ els.boardColumns.addEventListener('click', async (e) => {
   const del = e.target.closest('[data-del]');
   if (del) {
     const card = del.closest('.board-card');
+    const item = boardItems.find((it) => it.id === card.dataset.id);
     await window.api.board.delete(card.dataset.id);
-    toast('Removed from board');
     loadBoard();
+    if (item) {
+      toast('Removed from board', 'info', {
+        label: 'Undo',
+        onClick: async () => {
+          await window.api.board.restore(item);
+          loadBoard();
+          toast('Idea restored');
+        }
+      });
+    }
     return;
   }
   if (e.target.closest('textarea, button')) return;
@@ -222,13 +250,83 @@ els.tournamentCancel.addEventListener('click', () => {
 
 els.boardColumns.addEventListener('change', async (e) => {
   const notes = e.target.closest('.board-notes');
-  if (!notes) return;
-  const card = notes.closest('.board-card');
+  if (notes) {
+    const card = notes.closest('.board-card');
+    const item = boardItems.find((it) => it.id === card.dataset.id);
+    if (!item || item.notes === notes.value) return;
+    await window.api.board.update({ id: item.id, patch: { notes: notes.value } });
+    item.notes = notes.value;
+    return;
+  }
+  const tagInput = e.target.closest('.board-tag-input');
+  if (!tagInput) return;
+  const card = tagInput.closest('.board-card');
   const item = boardItems.find((it) => it.id === card.dataset.id);
-  if (!item || item.notes === notes.value) return;
-  await window.api.board.update({ id: item.id, patch: { notes: notes.value } });
-  item.notes = notes.value;
+  if (!item) return;
+  const tags = tagInput.value
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (JSON.stringify(tags) === JSON.stringify(item.tags || [])) return;
+  await window.api.board.update({ id: item.id, patch: { tags } });
+  item.tags = tags;
+  renderBoard();
 });
+
+// Double-click a board card title or pitch to edit it.
+async function saveIdeaPatch(item, patch) {
+  const res = await window.api.board.update({ id: item.id, patch: { idea: patch } });
+  if (res.ok) {
+    Object.assign(item.idea, patch);
+    toast('Idea updated');
+  }
+  loadBoard();
+}
+
+function inlineEdit(el, value, commit, multiline = false) {
+  const input = document.createElement(multiline ? 'textarea' : 'input');
+  if (multiline) input.rows = 3;
+  input.className = 'inline-edit';
+  input.value = value;
+  el.replaceWith(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = (save) => {
+    if (done) return;
+    done = true;
+    const val = input.value.trim();
+    if (save && val && val !== value) commit(val);
+    else renderBoard();
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !multiline) finish(true);
+    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) finish(true);
+    else if (e.key === 'Escape') finish(false);
+  });
+  input.addEventListener('blur', () => finish(true));
+}
+
+els.boardColumns.addEventListener('dblclick', (e) => {
+  const card = e.target.closest('.board-card');
+  if (!card) return;
+  const item = boardItems.find((it) => it.id === card.dataset.id);
+  if (!item) return;
+  if (e.target.closest('.board-card-head h4')) {
+    inlineEdit(e.target.closest('.board-card-head h4'), item.idea.title, (val) =>
+      saveIdeaPatch(item, { title: val })
+    );
+  } else if (e.target.closest('.board-pitch')) {
+    inlineEdit(
+      e.target.closest('.board-pitch'),
+      item.idea.pitch,
+      (val) => saveIdeaPatch(item, { pitch: val }),
+      true
+    );
+  }
+});
+
+els.boardSearch.addEventListener('input', renderBoard);
 
 els.boardColumns.addEventListener('dragstart', (e) => {
   const card = e.target.closest('.board-card');

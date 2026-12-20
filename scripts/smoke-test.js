@@ -70,6 +70,9 @@ const mock = http.createServer((req, res) => {
           '```html\n<!doctype html><html><head><title>Proto</title></head><body><h1>Proto</h1><button>Click</button></body></html>\n```';
         return res.end(JSON.stringify({ choices: [{ message: { content: html } }] }));
       }
+      if (JSON.stringify(reqJson.messages || []).includes('short title')) {
+        return res.end(JSON.stringify({ choices: [{ message: { content: 'Mock Title' } }] }));
+      }
       return res.end(JSON.stringify({ choices: [{ message: { content: JSONL } }] }));
     }
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
@@ -120,6 +123,8 @@ async function main() {
   assert.ok(chatMsgs[0].content.includes('startup'));
   assert.ok(chatMsgs[1].content.includes('Number of ideas: 3'));
   assert.ok(chatMsgs[2].content.includes('Moss Radio'));
+  const withExtra = buildChatMessages([{ role: 'user', content: 'hi' }], { extra: 'Be brief.' });
+  assert.ok(withExtra[0].content.includes('Be brief.'));
   console.log('ok - chat prompt building');
 
   // 3c. Remix prompt
@@ -274,6 +279,15 @@ async function main() {
   const protoData = await protoRes.json();
   assert.ok(protoData.html?.includes('<h1>Proto</h1>'));
   console.log('ok - web prototype');
+
+  const titleRes = await fetch('http://localhost:4124/api/title', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ firstMessage: 'cozy games', ideas: ['Moss Radio'] })
+  });
+  const titleData = await titleRes.json();
+  assert.strictEqual(titleData.title, 'Mock Title');
+  console.log('ok - web title');
 
   web.kill();
   mock.close();

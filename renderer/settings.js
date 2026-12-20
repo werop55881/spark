@@ -40,6 +40,7 @@ function fillSettingsForm() {
   els.cfgTone.value = config.defaults?.tone || '';
   els.cfgStreaming.checked = config.streaming !== false;
   els.cfgHistoryLimit.value = config.historyLimit || 200;
+  els.cfgPrompt.value = config.customPrompt || '';
   els.connStatus.textContent = '';
   els.connStatus.className = 'conn-status';
 }
@@ -63,7 +64,8 @@ els.saveSettings.addEventListener('click', async (e) => {
       tone: els.cfgTone.value
     },
     streaming: els.cfgStreaming.checked,
-    historyLimit: Math.min(Math.max(Number(els.cfgHistoryLimit.value) || 200, 10), 1000)
+    historyLimit: Math.min(Math.max(Number(els.cfgHistoryLimit.value) || 200, 10), 1000),
+    customPrompt: els.cfgPrompt.value.trim().slice(0, 4000)
   };
   await persistConfig();
   applyTheme(config.theme);
@@ -130,6 +132,30 @@ els.testConn.addEventListener('click', async () => {
 
 els.openData.addEventListener('click', () => {
   if (window.api.openDataFolder) window.api.openDataFolder();
+});
+
+els.exportData.addEventListener('click', async () => {
+  const res = await window.api.exportData();
+  if (res.ok) toast('Backup exported');
+  else if (!res.canceled) toast(res.error || 'Export failed', 'error');
+});
+
+els.importData.addEventListener('click', async () => {
+  const res = await window.api.importData();
+  if (!res.ok) {
+    if (!res.canceled) toast(res.error || 'Import failed', 'error');
+    return;
+  }
+  toast('Data imported');
+  config = await window.api.getConfig();
+  applyTheme(config.theme);
+  await refreshHistory();
+  if (currentView === 'board') await loadBoard();
+  if (activeChat) {
+    const chat = chats.find((c) => c.id === activeChat.id);
+    if (chat) loadChat(chat);
+    else renderChat(null);
+  }
 });
 
 els.clearData.addEventListener('click', async () => {

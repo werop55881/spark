@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('api', {
   history: {
     list: () => ipcRenderer.invoke('history:list'),
     delete: (id) => ipcRenderer.invoke('history:delete', id),
+    restore: (entry) => ipcRenderer.invoke('history:restore', entry),
     clear: () => ipcRenderer.invoke('history:clear'),
     rename: (payload) => ipcRenderer.invoke('history:rename', payload),
     toggleFavorite: (payload) => ipcRenderer.invoke('history:toggle-favorite', payload)
@@ -28,8 +29,11 @@ contextBridge.exposeInMainWorld('api', {
     list: () => ipcRenderer.invoke('board:list'),
     add: (payload) => ipcRenderer.invoke('board:add', payload),
     update: (payload) => ipcRenderer.invoke('board:update', payload),
-    delete: (id) => ipcRenderer.invoke('board:delete', id)
+    delete: (id) => ipcRenderer.invoke('board:delete', id),
+    restore: (item) => ipcRenderer.invoke('board:restore', item)
   },
+  exportData: () => ipcRenderer.invoke('data:export'),
+  importData: () => ipcRenderer.invoke('data:import'),
   saveExport: (payload) => ipcRenderer.invoke('export:save', payload),
   showContextMenu: (payload) => ipcRenderer.invoke('menu:show', payload),
   onMenuAction: (cb) => {

@@ -45,7 +45,12 @@
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages, flavor: controls.flavor, temperature: controls.temperature })
+      body: JSON.stringify({
+        messages,
+        flavor: controls.flavor,
+        temperature: controls.temperature,
+        customPrompt: controls.customPrompt
+      })
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
@@ -132,7 +137,33 @@
     const res = await streamIdeas([...chat.messages, userMsg], controls);
     if (!res.ok) return res;
     chat.messages.push(userMsg);
-    return saveAssistant(chat, res.ideas);
+    const result = saveAssistant(chat, res.ideas);
+    if (chat.messages.length === 2) {
+      try {
+        const tRes = await fetch('/api/title', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            firstMessage: chat.messages[0].content,
+            ideas: res.ideas.map((i) => i.title)
+          })
+        });
+        const tData = await tRes.json();
+        if (tData.title) {
+          chat.title = tData.title;
+          const cs = readChats();
+          const idx = cs.findIndex((c) => c.id === chat.id);
+          if (idx !== -1) {
+            cs[idx].title = tData.title;
+            writeChats(cs);
+          }
+          result.title = tData.title;
+        }
+      } catch {
+        // keep the existing title
+      }
+    }
+    return result;
   }
 
   async function regenerate({ chatId, controls = {} }) {
@@ -240,6 +271,13 @@
         writeChats(readChats().filter((e) => e.id !== id));
         return true;
       },
+      restore: async (entry) => {
+        if (!entry?.id) return false;
+        const chats = readChats();
+        if (!chats.some((c) => c.id === entry.id)) chats.unshift(entry);
+        writeChats(chats);
+        return true;
+      },
       clear: async () => {
         writeChats([]);
         return true;
@@ -305,6 +343,18 @@
         if (typeof patch.notes === 'string') item.notes = patch.notes.slice(0, 5000);
         if (patch.development && typeof patch.development === 'object') item.development = patch.development;
         if (typeof patch.prototype === 'string') item.prototype = patch.prototype.slice(0, 300000);
+        if (Array.isArray(patch.tags)) {
+          item.tags = patch.tags
+            .map((t) => String(t).trim())
+            .filter(Boolean)
+            .slice(0, 10);
+        }
+        if (patch.idea && typeof patch.idea === 'object') {
+          if (typeof patch.idea.title === 'string' && patch.idea.title.trim()) {
+            item.idea.title = patch.idea.title.trim().slice(0, 140);
+          }
+          if (typeof patch.idea.pitch === 'string') item.idea.pitch = patch.idea.pitch.slice(0, 2000);
+        }
         item.updatedAt = Date.now();
         localStorage.setItem('spark.board', JSON.stringify(items));
         return { ok: true, item };
@@ -313,8 +363,52 @@
         const items = JSON.parse(localStorage.getItem('spark.board') || '[]').filter((it) => it.id !== id);
         localStorage.setItem('spark.board', JSON.stringify(items));
         return true;
+      },
+      restore: async (item) => {
+        if (!item?.id) return false;
+        const items = JSON.parse(localStorage.getItem('spark.board') || '[]');
+        if (!items.some((it) => it.id === item.id)) items.unshift(item);
+        localStorage.setItem('spark.board', JSON.stringify(items));
+        return true;
       }
     },
+    exportData: async () => {
+      const data = {
+        app: 'spark',
+        exportedAt: new Date().toISOString(),
+        config: readConfig(),
+        chats: readChats(),
+        board: JSON.parse(localStorage.getItem('spark.board') || '[]')
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'spark-backup.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      return { ok: true };
+    },
+    importData: async () =>
+      new Promise((resolve) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,application/json';
+        input.onchange = async () => {
+          try {
+            const data = JSON.parse(await input.files[0].text());
+            if (!data || typeof data !== 'object') throw new Error('Not a Spark backup.');
+            if (Array.isArray(data.chats)) localStorage.setItem(historyKey, JSON.stringify(data.chats));
+            if (Array.isArray(data.board)) localStorage.setItem('spark.board', JSON.stringify(data.board));
+            if (data.config && typeof data.config === 'object') {
+              localStorage.setItem(configKey, JSON.stringify({ ...readConfig(), ...data.config }));
+            }
+            resolve({ ok: true });
+          } catch (err) {
+            resolve({ ok: false, error: err.message });
+          }
+        };
+        input.click();
+      }),
     saveExport: async ({ content, suggestedName, format }) => {
       const blob = new Blob([content], { type: format === 'json' ? 'application/json' : 'text/markdown' });
       const a = document.createElement('a');

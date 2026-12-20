@@ -111,7 +111,10 @@ async function sendMessage({ chatId, text, controls = {} }, onIdea) {
         }
       : {})
   };
-  const messages = buildChatMessages([...chat.messages, userMsg], { flavor: controls.flavor });
+  const messages = buildChatMessages([...chat.messages, userMsg], {
+    flavor: controls.flavor,
+    extra: controls.customPrompt
+  });
   const ideas = await streamAssistant(cfg, messages, controls, onIdea);
 
   chat.messages.push(userMsg);
@@ -122,12 +125,48 @@ async function sendMessage({ chatId, text, controls = {} }, onIdea) {
   });
   chat.updatedAt = Date.now();
   saveChat(chat);
+  const title = await maybeGenerateTitle(chat);
 
   return {
     chatId: chat.id,
     messageIndex: chat.messages.length - 1,
-    ideas: chat.messages[chat.messages.length - 1].ideas
+    ideas: chat.messages[chat.messages.length - 1].ideas,
+    title
   };
+}
+
+// After the first exchange, replace the raw first line with a short AI title.
+async function maybeGenerateTitle(chat) {
+  if (chat.messages.length !== 2) return chat.title;
+  try {
+    const cfg = store.readConfig();
+    const first = chat.messages[0].content;
+    const ideaTitles = (chat.messages[1].ideas || []).map((i) => i.title).slice(0, 3);
+    const text = await callLLM(cfg, {
+      messages: [
+        {
+          role: 'system',
+          content:
+            'Reply with only a short title (2-6 words, no quotes, no trailing punctuation) for a conversation.'
+        },
+        { role: 'user', content: `First message: ${first}\nIdeas: ${ideaTitles.join('; ')}` }
+      ],
+      temperature: 0.3,
+      stream: false
+    });
+    const title = String(text)
+      .trim()
+      .replace(/^["'#\s]+|["'.\s]+$/g, '')
+      .slice(0, 60);
+    if (title) {
+      chat.title = title;
+      saveChat(chat);
+      return title;
+    }
+  } catch {
+    // keep the existing title
+  }
+  return chat.title;
 }
 
 // Re-run the last user message, replacing the trailing assistant answer.
@@ -142,7 +181,10 @@ async function regenerateChat({ chatId, controls = {} }, onIdea) {
   if (!chat.messages.length || chat.messages[chat.messages.length - 1].role !== 'user') {
     throw new Error('Nothing to regenerate.');
   }
-  const messages = buildChatMessages(chat.messages, { flavor: controls.flavor });
+  const messages = buildChatMessages(chat.messages, {
+    flavor: controls.flavor,
+    extra: controls.customPrompt
+  });
   const ideas = await streamAssistant(cfg, messages, controls, onIdea);
   chat.messages.push({
     role: 'assistant',
@@ -320,6 +362,15 @@ ipcMain.handle('history:delete', (_e, id) => {
   store.writeHistory(store.readHistory().filter((h) => h.id !== id));
   return true;
 });
+ipcMain.handle('history:restore', (_e, entry) => {
+  if (!entry?.id) return false;
+  const chats = store.readHistory();
+  if (!chats.some((c) => c.id === entry.id)) {
+    chats.unshift(entry);
+    store.writeHistory(chats, store.readConfig().historyLimit);
+  }
+  return true;
+});
 ipcMain.handle('history:clear', () => {
   store.writeHistory([]);
   return true;
@@ -384,6 +435,18 @@ ipcMain.handle('board:update', (_e, { id, patch } = {}) => {
     if (typeof patch.notes === 'string') item.notes = patch.notes.slice(0, 5000);
     if (patch.development && typeof patch.development === 'object') item.development = patch.development;
     if (typeof patch.prototype === 'string') item.prototype = patch.prototype.slice(0, 300000);
+    if (Array.isArray(patch.tags)) {
+      item.tags = patch.tags
+        .map((t) => String(t).trim())
+        .filter(Boolean)
+        .slice(0, 10);
+    }
+    if (patch.idea && typeof patch.idea === 'object') {
+      if (typeof patch.idea.title === 'string' && patch.idea.title.trim()) {
+        item.idea.title = patch.idea.title.trim().slice(0, 140);
+      }
+      if (typeof patch.idea.pitch === 'string') item.idea.pitch = patch.idea.pitch.slice(0, 2000);
+    }
   }
   item.updatedAt = Date.now();
   store.writeBoard(items);
@@ -392,6 +455,61 @@ ipcMain.handle('board:update', (_e, { id, patch } = {}) => {
 ipcMain.handle('board:delete', (_e, id) => {
   store.writeBoard(store.readBoard().filter((it) => it.id !== id));
   return true;
+});
+ipcMain.handle('board:restore', (_e, item) => {
+  if (!item?.id) return false;
+  const items = store.readBoard();
+  if (!items.some((it) => it.id === item.id)) {
+    items.unshift(item);
+    store.writeBoard(items);
+  }
+  return true;
+});
+
+// ---------- IPC: data import / export ----------
+ipcMain.handle('data:export', async () => {
+  const cfg = store.readConfig();
+  const data = {
+    app: 'spark',
+    exportedAt: new Date().toISOString(),
+    version: app.getVersion(),
+    config: { ...cfg, apiKey: '' },
+    chats: store.readHistory(),
+    board: store.readBoard()
+  };
+  const { canceled, filePath } = await dialog.showSaveDialog({
+    defaultPath: 'spark-backup.json',
+    filters: [{ name: 'JSON', extensions: ['json'] }]
+  });
+  if (canceled || !filePath) return { ok: false, canceled: true };
+  try {
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+    return { ok: true, path: filePath };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle('data:import', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    properties: ['openFile'],
+    filters: [{ name: 'JSON', extensions: ['json'] }]
+  });
+  if (canceled || !filePaths?.[0]) return { ok: false, canceled: true };
+  try {
+    const data = JSON.parse(fs.readFileSync(filePaths[0], 'utf8'));
+    if (!data || typeof data !== 'object') throw new Error('Not a Spark backup.');
+    if (Array.isArray(data.chats)) store.writeHistory(data.chats, store.readConfig().historyLimit);
+    if (Array.isArray(data.board)) store.writeBoard(data.board);
+    if (data.config && typeof data.config === 'object') {
+      // Keep the current API key - backups never contain it.
+      const current = store.readConfig();
+      store.writeConfig({ ...data.config, apiKey: current.apiKey });
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
 });
 
 // ---------- IPC: export / links ----------

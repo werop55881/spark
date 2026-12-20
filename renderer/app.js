@@ -44,7 +44,10 @@ const els = {
   cfgTone: $('#cfg-tone'),
   cfgStreaming: $('#cfg-streaming'),
   cfgHistoryLimit: $('#cfg-history-limit'),
+  cfgPrompt: $('#cfg-prompt'),
   openData: $('#open-data'),
+  exportData: $('#export-data'),
+  importData: $('#import-data'),
   clearData: $('#clear-data'),
   saveSettings: $('#save-settings'),
   testConn: $('#test-conn'),
@@ -55,6 +58,7 @@ const els = {
   boardView: $('#board-view'),
   boardColumns: $('#board-columns'),
   boardCount: $('#board-count'),
+  boardSearch: $('#board-search'),
   boardRemix: $('#board-remix'),
   boardTournament: $('#board-tournament'),
   tournamentDialog: $('#tournament-dialog'),
@@ -135,16 +139,29 @@ function slug(str) {
   );
 }
 
-function toast(message, kind = 'info') {
+function toast(message, kind = 'info', action = null) {
   if (!els.toasts) return;
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
   el.textContent = message;
+  if (action) {
+    const btn = document.createElement('button');
+    btn.className = 'toast-action';
+    btn.textContent = action.label;
+    btn.addEventListener('click', () => {
+      action.onClick();
+      el.remove();
+    });
+    el.appendChild(btn);
+  }
   els.toasts.appendChild(el);
-  setTimeout(() => {
-    el.classList.add('out');
-    setTimeout(() => el.remove(), 250);
-  }, 2400);
+  setTimeout(
+    () => {
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 250);
+    },
+    action ? 6000 : 2400
+  );
 }
 
 async function copyText(text) {

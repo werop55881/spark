@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-20
+
+_More ways to capture, tidy and shape ideas._
+
+### Added
+- Board search: filter board cards by title, pitch, notes or tags.
+- Tags on board cards (comma separated, shown as coloured chips).
+- Smart chat titles: the first exchange gets a short AI-generated title.
+- Undo for deletes: removing a chat or board card shows an Undo toast.
+- Edit ideas: double-click a board card's title or pitch to edit it inline.
+- House style: a custom instruction field in Settings, appended to every chat's system prompt.
+- Import/Export: back up or restore chats, board and settings as JSON (the API key is never exported).
+
 ## [3.1.1] - 2026-12-20
 
 _Cleaner foundations: a modular renderer, CI, linting and docs._
