@@ -13,7 +13,6 @@ document.addEventListener('keydown', (e) => {
   els.version.textContent = v ? `v${v}` : '';
   await loadConfig();
   ensureProfiles();
-  renderProfileSelects();
   applyTheme(config.theme);
   applyDefaults();
   syncCreativity();

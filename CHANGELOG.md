@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-20
+
+_Providers get their own home._
+
+### Added
+- Providers tab (Chats | Board | Providers): saved API profiles as cards you can
+  use, edit, test, delete (with undo) or add.
+
+### Changed
+- The title-bar provider dropdown and the provider section in Settings were
+  replaced by the Providers tab.
+
 ## [3.3.0] - 2026-12-20
 
 _Your keys, organized and protected._

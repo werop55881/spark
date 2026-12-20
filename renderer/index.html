@@ -15,9 +15,9 @@
       <nav class="view-nav">
         <button id="view-chats" class="view-btn active">Chats</button>
         <button id="view-board" class="view-btn">Board</button>
+        <button id="view-providers" class="view-btn">Providers</button>
       </nav>
       <div class="topbar-actions">
-        <select id="profile-switch" class="profile-switch" title="Active provider"></select>
         <span id="version" class="version"></span>
         <button id="theme-btn" class="icon-btn theme-btn" title="Toggle light/dark theme">🌙</button>
         <button id="settings-btn" class="ghost-btn" title="Settings">⚙ Settings</button>
@@ -144,6 +144,16 @@
       <div id="board-columns" class="board-columns"></div>
     </div>
 
+    <div id="providers-view" class="providers-view" hidden>
+      <div class="providers-head">
+        <h2>Providers</h2>
+        <span class="muted">Swap API setups anytime - the active one is used for every request.</span>
+        <button id="provider-add" class="ghost-btn small">＋ Add provider</button>
+      </div>
+      <div id="providers-list" class="providers-list"></div>
+      <datalist id="model-list"></datalist>
+    </div>
+
     <dialog id="tournament-dialog">
       <div class="tournament">
         <div class="tournament-head">
@@ -195,38 +205,7 @@
     <dialog id="settings-dialog">
       <form method="dialog" class="settings-form">
         <h2>Settings</h2>
-        <p class="hint">
-          Works with any OpenAI-compatible API (OpenAI, Groq, Together, Ollama…). The key is stored locally on
-          this machine.
-        </p>
-
-        <h3 class="settings-sub">Provider</h3>
-        <div class="row">
-          <div class="control grow">
-            <label class="field-label" for="cfg-provider">Saved provider</label>
-            <select id="cfg-provider"></select>
-          </div>
-          <div class="control">
-            <label class="field-label">&nbsp;</label>
-            <div class="row">
-              <button id="cfg-add-provider" type="button" class="ghost-btn small">+ Add</button>
-              <button id="cfg-del-provider" type="button" class="ghost-btn small danger">Remove</button>
-            </div>
-          </div>
-        </div>
-
-        <label class="field-label" for="cfg-name">Name</label>
-        <input id="cfg-name" type="text" placeholder="Groq - fast" />
-
-        <label class="field-label" for="cfg-base">Base URL</label>
-        <input id="cfg-base" type="text" placeholder="https://api.openai.com/v1" />
-
-        <label class="field-label" for="cfg-model">Model</label>
-        <input id="cfg-model" type="text" placeholder="gpt-4o-mini" list="model-list" autocomplete="off" />
-        <datalist id="model-list"></datalist>
-
-        <label class="field-label" for="cfg-key">API key</label>
-        <input id="cfg-key" type="password" placeholder="sk-…" autocomplete="off" />
+        <p class="hint">API providers live in the Providers tab. Backups exclude API keys.</p>
 
         <h3 class="settings-sub">Defaults</h3>
         <div class="row">
@@ -290,8 +269,6 @@
         </div>
 
         <div class="dialog-actions">
-          <button id="test-conn" type="button" class="ghost-btn">Test connection</button>
-          <span id="conn-status" class="conn-status"></span>
           <span class="spacer"></span>
           <button value="cancel" class="ghost-btn" formnovalidate>Cancel</button>
           <button id="save-settings" value="save" class="primary-btn">Save</button>
@@ -303,6 +280,7 @@
     <script src="platform.js"></script>
     <script src="app.js"></script>
     <script src="settings.js"></script>
+    <script src="providers.js"></script>
     <script src="chat.js"></script>
     <script src="board.js"></script>
     <script src="dialogs.js"></script>

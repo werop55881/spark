@@ -9,12 +9,15 @@ const BOARD_STATUSES = [
 ];
 
 async function switchView(view) {
-  currentView = view === 'board' ? 'board' : 'chats';
+  currentView = ['board', 'providers'].includes(view) ? view : 'chats';
   els.chatView.hidden = currentView !== 'chats';
   els.boardView.hidden = currentView !== 'board';
+  els.providersView.hidden = currentView !== 'providers';
   els.viewChats.classList.toggle('active', currentView === 'chats');
   els.viewBoard.classList.toggle('active', currentView === 'board');
+  els.viewProviders.classList.toggle('active', currentView === 'providers');
   if (currentView === 'board') await loadBoard();
+  else if (currentView === 'providers') renderProviders();
 }
 
 async function loadBoard() {
@@ -372,3 +375,4 @@ els.boardColumns.addEventListener('drop', async (e) => {
 
 els.viewChats.addEventListener('click', () => switchView('chats'));
 els.viewBoard.addEventListener('click', () => switchView('board'));
+els.viewProviders.addEventListener('click', () => switchView('providers'));
