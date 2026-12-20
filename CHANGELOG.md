@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-19
+
+### Changed
+- The message composer now sits at the bottom of the window, chat-style; the
+  controls card is only shown when starting a new chat.
+
 ## [1.5.0] - 2026-12-19
 
 ### Added

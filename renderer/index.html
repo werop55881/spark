@@ -34,10 +34,7 @@
       </aside>
 
       <main>
-        <section class="panel">
-          <label class="field-label" for="topic">What should the ideas be about?</label>
-          <textarea id="topic" rows="2" placeholder="e.g. cozy video games, sustainable packaging, sci-fi short stories…"></textarea>
-
+        <section id="controls-panel" class="panel">
           <div class="row">
             <div class="control">
               <label class="field-label" for="flavor">Flavor</label>
@@ -87,12 +84,6 @@
             </label>
             <input id="creativity" type="range" min="0" max="100" value="50" />
           </div>
-
-          <button id="generate-btn" class="primary-btn">
-            <span class="btn-label">Send</span>
-            <span class="spinner" hidden></span>
-          </button>
-          <p id="error" class="error" hidden></p>
         </section>
 
         <section id="results-head" class="results-head" hidden>
@@ -105,6 +96,15 @@
         </section>
 
         <section id="results" class="results"></section>
+
+        <p id="error" class="error" hidden></p>
+        <div class="composer">
+          <textarea id="topic" rows="1" placeholder="e.g. cozy video games, sustainable packaging, sci-fi short stories…"></textarea>
+          <button id="generate-btn" class="primary-btn">
+            <span class="btn-label">Send</span>
+            <span class="spinner" hidden></span>
+          </button>
+        </div>
       </main>
     </div>
 

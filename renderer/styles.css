@@ -101,14 +101,38 @@ body.light {
 
 main {
   flex: 1;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 14px;
   max-width: 920px;
   width: 100%;
   margin: 0 auto;
+  min-height: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.composer {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.composer textarea {
+  flex: 1;
+  resize: none;
+  max-height: 180px;
+  min-height: 44px;
+}
+
+.composer .primary-btn {
+  flex-shrink: 0;
+  height: 44px;
 }
 
 /* ---------- Sidebar ---------- */
@@ -459,6 +483,10 @@ input[type='range'] {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .msg.user {

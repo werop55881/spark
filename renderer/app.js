@@ -2,6 +2,7 @@ const $ = (sel) => document.querySelector(sel);
 
 const els = {
   topic: $('#topic'),
+  controlsPanel: $('#controls-panel'),
   flavor: $('#flavor'),
   count: $('#count'),
   tone: $('#tone'),
@@ -422,6 +423,7 @@ function updateResultsHead() {
 
 function renderChat(chat) {
   els.results.innerHTML = '';
+  els.controlsPanel.hidden = !!chat;
   if (!chat) {
     els.results.innerHTML = '<p class="empty-state">Start a chat - type a topic and hit Send ✦</p>';
     updateResultsHead();
@@ -452,8 +454,7 @@ function renderChat(chat) {
 }
 
 function scrollToBottom() {
-  const main = document.querySelector('main');
-  main.scrollTop = main.scrollHeight;
+  els.results.scrollTop = els.results.scrollHeight;
 }
 
 window.api.onIdea(({ idea, index }) => {
@@ -618,7 +619,7 @@ function loadChat(chat) {
   renderChat(chat);
   highlightHistory();
   window.api.setLastChat(chat.id);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  scrollToBottom();
 }
 
 function startRename(id) {
