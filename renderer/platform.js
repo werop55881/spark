@@ -180,6 +180,20 @@
     onIdea: (cb) => {
       ideaHandler = cb;
     },
+    remix: async (payload) => {
+      try {
+        const res = await fetch('/api/remix', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) return { ok: false, error: data.error || res.statusText };
+        return { ok: true, idea: data.idea };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    },
     history: {
       list: async () => readChats(),
       delete: async (id) => {

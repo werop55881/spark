@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron')
 const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
-const { buildPrompt, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('./lib/llm');
+const { buildPrompt, buildRemixPrompt, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('./lib/llm');
 const { createStore } = require('./lib/store');
 
 const store = createStore(app.getPath('userData'));
@@ -240,6 +240,24 @@ ipcMain.handle('chat:regenerate', async (event, payload) => {
 ipcMain.handle('ideas:reroll', async (_e, payload) => {
   try {
     return { ok: true, idea: await reroll(payload) };
+  } catch (err) {
+    return { ok: false, error: withHint(err.message) };
+  }
+});
+
+// Fuse two ideas into one.
+ipcMain.handle('ideas:remix', async (_e, { ideaA, ideaB, flavor } = {}) => {
+  try {
+    if (!ideaA?.title || !ideaB?.title) throw new Error('Pick two ideas to remix.');
+    const cfg = store.readConfig();
+    const full = await callLLM(cfg, {
+      messages: buildRemixPrompt({ ideaA, ideaB, flavor }),
+      temperature: 1.0,
+      stream: false
+    });
+    const ideas = parseIdeas(full);
+    if (!ideas.length) throw new Error('The model returned no remix.');
+    return { ok: true, idea: ideas[0] };
   } catch (err) {
     return { ok: false, error: withHint(err.message) };
   }

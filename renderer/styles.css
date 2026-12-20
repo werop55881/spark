@@ -140,6 +140,13 @@ body.light {
   gap: 12px;
 }
 
+.board-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
 .board-toolbar h2 {
   margin: 0;
   font-size: 18px;
@@ -218,6 +225,11 @@ body.light {
 
 .board-card:active {
   cursor: grabbing;
+}
+
+.board-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .board-card.dragging {

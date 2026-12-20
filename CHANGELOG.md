@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-20
+
+### Added
+- Remix: select two ideas on the board and fuse them into one new idea, which
+  is added to the board. Works in the desktop app and on the web (`/api/remix`).
+
 ## [2.0.2] - 2026-12-20
 
 ### Added

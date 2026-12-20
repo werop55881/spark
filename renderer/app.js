@@ -51,7 +51,8 @@ const els = {
   chatView: $('#chat-view'),
   boardView: $('#board-view'),
   boardColumns: $('#board-columns'),
-  boardCount: $('#board-count')
+  boardCount: $('#board-count'),
+  boardRemix: $('#board-remix'),
 };
 
 const FIRST_PLACEHOLDER = 'e.g. cozy video games, sustainable packaging, sci-fi short stories…';
@@ -62,6 +63,7 @@ let chats = [];
 let activeChat = null;
 let pendingIdeas = [];
 let boardItems = [];
+let selectedBoardIds = new Set();
 let currentView = 'chats';
 let favOnly = false;
 let busy = false;
@@ -827,6 +829,7 @@ async function loadBoard() {
 function boardCardEl(item) {
   const card = document.createElement('article');
   card.className = 'board-card';
+  if (selectedBoardIds.has(item.id)) card.classList.add('selected');
   card.draggable = true;
   card.dataset.id = item.id;
   card.innerHTML = `
@@ -862,14 +865,48 @@ function renderBoard() {
     for (const item of items) body.appendChild(boardCardEl(item));
     els.boardColumns.appendChild(col);
   }
+  const ids = new Set(boardItems.map((it) => it.id));
+  selectedBoardIds = new Set([...selectedBoardIds].filter((id) => ids.has(id)));
+  updateBoardActions();
+}
+
+function updateBoardActions() {
+  els.boardRemix.hidden = selectedBoardIds.size !== 2;
 }
 
 els.boardColumns.addEventListener('click', async (e) => {
   const del = e.target.closest('[data-del]');
-  if (!del) return;
-  const card = del.closest('.board-card');
-  await window.api.board.delete(card.dataset.id);
-  toast('Removed from board');
+  if (del) {
+    const card = del.closest('.board-card');
+    await window.api.board.delete(card.dataset.id);
+    toast('Removed from board');
+    loadBoard();
+    return;
+  }
+  if (e.target.closest('textarea, button')) return;
+  const card = e.target.closest('.board-card');
+  if (!card) return;
+  const id = card.dataset.id;
+  if (selectedBoardIds.has(id)) selectedBoardIds.delete(id);
+  else selectedBoardIds.add(id);
+  card.classList.toggle('selected', selectedBoardIds.has(id));
+  updateBoardActions();
+});
+
+// ---------- Remix ----------
+els.boardRemix.addEventListener('click', async () => {
+  const picked = boardItems.filter((it) => selectedBoardIds.has(it.id));
+  if (picked.length !== 2) return;
+  els.boardRemix.disabled = true;
+  const res = await window.api.remix({ ideaA: picked[0].idea, ideaB: picked[1].idea, flavor: 'any' });
+  els.boardRemix.disabled = false;
+  if (!res.ok) {
+    toast(res.error || 'Remix failed', 'error');
+    return;
+  }
+  await window.api.board.add({ idea: res.idea, chatTitle: 'Remix' });
+  selectedBoardIds.clear();
+  toast('Remixed ✦ added to the board');
   loadBoard();
 });
 

@@ -9,7 +9,7 @@
 const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs');
-const { buildPrompt, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('../lib/llm');
+const { buildPrompt, buildRemixPrompt, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('../lib/llm');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'renderer');
@@ -128,10 +128,28 @@ async function handleReroll(req, res) {
   }
 }
 
+async function handleRemix(req, res) {
+  try {
+    const { ideaA, ideaB, flavor } = await readBody(req);
+    if (!ideaA?.title || !ideaB?.title) return sendJson(res, 400, { error: 'Pick two ideas to remix.' });
+    const full = await callLLM(cfg, {
+      messages: buildRemixPrompt({ ideaA, ideaB, flavor }),
+      temperature: 1.0,
+      stream: false
+    });
+    const ideas = parseIdeas(full);
+    if (!ideas.length) return sendJson(res, 502, { error: 'The model returned no remix.' });
+    sendJson(res, 200, { idea: ideas[0] });
+  } catch (err) {
+    sendJson(res, 500, { error: err.message });
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'POST' && req.url === '/api/chat') return await handleChat(req, res);
     if (req.method === 'POST' && req.url === '/api/reroll') return await handleReroll(req, res);
+    if (req.method === 'POST' && req.url === '/api/remix') return await handleRemix(req, res);
     if (req.method === 'GET') return serveStatic(req, res);
     res.writeHead(405);
     res.end('Method not allowed');

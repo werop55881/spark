@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const assert = require('node:assert');
 
 const ROOT = path.join(__dirname, '..');
-const { callLLM, makeLineParser, parseIdeas, buildPrompt, buildChatMessages } = require(path.join(ROOT, 'lib', 'llm.js'));
+const { callLLM, makeLineParser, parseIdeas, buildPrompt, buildChatMessages, buildRemixPrompt } = require(path.join(ROOT, 'lib', 'llm.js'));
 const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
 
 const IDEAS = [
@@ -77,6 +77,13 @@ async function main() {
   assert.ok(chatMsgs[1].content.includes('Number of ideas: 3'));
   assert.ok(chatMsgs[2].content.includes('Moss Radio'));
   console.log('ok - chat prompt building');
+
+  // 3c. Remix prompt
+  const remixMsgs = buildRemixPrompt({ ideaA: IDEAS[0], ideaB: IDEAS[1] });
+  assert.strictEqual(remixMsgs[0].role, 'system');
+  assert.ok(remixMsgs[1].content.includes('Moss Radio'));
+  assert.ok(remixMsgs[1].content.includes('Leftover Lottery'));
+  console.log('ok - remix prompt');
 
   // 4. Store round-trip + migration
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-store-'));
@@ -153,6 +160,15 @@ async function main() {
   const rerollData = await rerollRes.json();
   assert.ok(rerollData.idea?.title);
   console.log('ok - web reroll');
+
+  const remixRes = await fetch('http://localhost:4124/api/remix', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ideaA: IDEAS[0], ideaB: IDEAS[1] })
+  });
+  const remixData = await remixRes.json();
+  assert.ok(remixData.idea?.title);
+  console.log('ok - web remix');
 
   web.kill();
   mock.close();
