@@ -94,6 +94,13 @@ body.light {
   font-size: 12px;
 }
 
+.profile-switch {
+  max-width: 170px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
 /* ---------- View switcher ---------- */
 .view-nav {
   display: flex;

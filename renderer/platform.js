@@ -7,13 +7,13 @@
   const configKey = 'spark.config';
   const lastChatKey = 'spark.lastChat';
   const DEFAULT_CONFIG = {
-    baseUrl: '',
-    apiKey: '',
-    model: '',
+    profiles: [],
+    activeProfileId: '',
     defaults: { count: 5, flavor: 'any', tone: '' },
     streaming: true,
     historyLimit: 200,
-    theme: 'dark'
+    theme: 'dark',
+    customPrompt: ''
   };
 
   const readConfig = () => {

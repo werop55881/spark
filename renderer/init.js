@@ -12,6 +12,8 @@ document.addEventListener('keydown', (e) => {
   const v = await window.api.version();
   els.version.textContent = v ? `v${v}` : '';
   await loadConfig();
+  ensureProfiles();
+  renderProfileSelects();
   applyTheme(config.theme);
   applyDefaults();
   syncCreativity();

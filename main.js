@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, Menu, safeStorage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
@@ -20,6 +20,59 @@ const store = createStore(app.getPath('userData'));
 
 // Carry settings over from the app's previous name ("Idea Generator").
 store.migrateConfigFrom(path.join(path.dirname(store.dir), 'Idea Generator', 'config.json'));
+
+// ---------- Provider config ----------
+// API keys are encrypted with the OS credential protection when available
+// and never leave the main process in plain text.
+function encryptSecret(plain) {
+  if (!plain) return '';
+  try {
+    if (safeStorage.isEncryptionAvailable()) return safeStorage.encryptString(plain).toString('base64');
+  } catch {
+    // fall through to plaintext
+  }
+  return '';
+}
+
+function revealSecret(profile) {
+  if (!profile) return '';
+  if (profile.apiKeyEnc) {
+    try {
+      return safeStorage.decryptString(Buffer.from(profile.apiKeyEnc, 'base64'));
+    } catch {
+      return '';
+    }
+  }
+  return profile.apiKey || '';
+}
+
+function activeConfig() {
+  const cfg = store.readConfig();
+  const profile = cfg.profiles.find((p) => p.id === cfg.activeProfileId) || cfg.profiles[0];
+  if (!profile) return { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' };
+  return {
+    baseUrl: profile.baseUrl || 'https://api.openai.com/v1',
+    model: profile.model || 'gpt-4o-mini',
+    apiKey: revealSecret(profile)
+  };
+}
+
+// Move plaintext keys into OS-protected storage.
+function protectStoredKeys() {
+  const cfg = store.readConfig();
+  let changed = false;
+  for (const p of cfg.profiles) {
+    if (p.apiKey && !p.apiKeyEnc) {
+      const enc = encryptSecret(p.apiKey);
+      if (enc) {
+        p.apiKeyEnc = enc;
+        delete p.apiKey;
+        changed = true;
+      }
+    }
+  }
+  if (changed) store.writeConfig(cfg);
+}
 
 // ---------- Window ----------
 function createWindow() {
@@ -83,7 +136,7 @@ async function streamAssistant(cfg, messages, controls, onIdea) {
 }
 
 async function sendMessage({ chatId, text, controls = {} }, onIdea) {
-  const cfg = store.readConfig();
+  const cfg = activeConfig();
   const chats = store.readHistory();
   let chat = chats.find((c) => c.id === chatId);
   if (!chat) {
@@ -139,7 +192,7 @@ async function sendMessage({ chatId, text, controls = {} }, onIdea) {
 async function maybeGenerateTitle(chat) {
   if (chat.messages.length !== 2) return chat.title;
   try {
-    const cfg = store.readConfig();
+    const cfg = activeConfig();
     const first = chat.messages[0].content;
     const ideaTitles = (chat.messages[1].ideas || []).map((i) => i.title).slice(0, 3);
     const text = await callLLM(cfg, {
@@ -171,7 +224,7 @@ async function maybeGenerateTitle(chat) {
 
 // Re-run the last user message, replacing the trailing assistant answer.
 async function regenerateChat({ chatId, controls = {} }, onIdea) {
-  const cfg = store.readConfig();
+  const cfg = activeConfig();
   const chats = store.readHistory();
   const chat = chats.find((c) => c.id === chatId);
   if (!chat) throw new Error('Chat not found.');
@@ -203,7 +256,7 @@ async function regenerateChat({ chatId, controls = {} }, onIdea) {
 
 async function reroll(payload) {
   const { idea, flavor, chatId, messageIndex, ideaIndex } = payload;
-  const cfg = store.readConfig();
+  const cfg = activeConfig();
   const options = {
     topic: `${idea.title} - ${idea.pitch}`,
     count: 1,
@@ -231,13 +284,42 @@ async function reroll(payload) {
 }
 
 // ---------- IPC: config ----------
-ipcMain.handle('config:get', () => store.readConfig());
-ipcMain.handle('config:set', (_e, cfg) => {
-  store.writeConfig(cfg);
+ipcMain.handle('config:get', () => {
+  const cfg = store.readConfig();
+  return {
+    ...cfg,
+    profiles: cfg.profiles.map((p) => ({
+      id: p.id,
+      name: p.name,
+      baseUrl: p.baseUrl,
+      model: p.model,
+      hasKey: Boolean(p.apiKeyEnc || p.apiKey)
+    }))
+  };
+});
+ipcMain.handle('config:set', (_e, incoming) => {
+  const current = store.readConfig();
+  const existing = new Map(current.profiles.map((p) => [p.id, p]));
+  const profiles = (incoming.profiles || []).map((p) => {
+    const old = existing.get(p.id);
+    const next = { id: p.id, name: p.name, baseUrl: p.baseUrl, model: p.model };
+    const newKey = typeof p.apiKey === 'string' ? p.apiKey.trim() : '';
+    if (newKey) {
+      const enc = encryptSecret(newKey);
+      if (enc) next.apiKeyEnc = enc;
+      else next.apiKey = newKey;
+    } else if (old?.apiKeyEnc) {
+      next.apiKeyEnc = old.apiKeyEnc;
+    } else if (old?.apiKey) {
+      next.apiKey = old.apiKey;
+    }
+    return next;
+  });
+  store.writeConfig({ ...incoming, profiles });
   return true;
 });
 ipcMain.handle('config:test', async () => {
-  const cfg = store.readConfig();
+  const cfg = activeConfig();
   if (!cfg.apiKey) return { ok: false, error: 'No API key set.' };
   const url = `${String(cfg.baseUrl).replace(/\/+$/, '')}/models`;
   try {
@@ -310,7 +392,7 @@ ipcMain.handle('ideas:reroll', async (_e, payload) => {
 ipcMain.handle('ideas:remix', async (_e, { ideaA, ideaB, flavor } = {}) => {
   try {
     if (!ideaA?.title || !ideaB?.title) throw new Error('Pick two ideas to remix.');
-    const cfg = store.readConfig();
+    const cfg = activeConfig();
     const full = await callLLM(cfg, {
       messages: buildRemixPrompt({ ideaA, ideaB, flavor }),
       temperature: 1.0,
@@ -328,7 +410,7 @@ ipcMain.handle('ideas:remix', async (_e, { ideaA, ideaB, flavor } = {}) => {
 ipcMain.handle('ideas:develop', async (_e, { idea, flavor } = {}) => {
   try {
     if (!idea?.title) throw new Error('Missing idea.');
-    const cfg = store.readConfig();
+    const cfg = activeConfig();
     const full = await callLLM(cfg, {
       messages: buildDevelopPrompt({ idea, flavor }),
       temperature: 0.7,
@@ -344,7 +426,7 @@ ipcMain.handle('ideas:develop', async (_e, { idea, flavor } = {}) => {
 ipcMain.handle('ideas:prototype', async (_e, { idea, development } = {}) => {
   try {
     if (!idea?.title) throw new Error('Missing idea.');
-    const cfg = store.readConfig();
+    const cfg = activeConfig();
     const full = await callLLM(cfg, {
       messages: buildPrototypePrompt({ idea, development }),
       temperature: 0.8,
@@ -473,7 +555,11 @@ ipcMain.handle('data:export', async () => {
     app: 'spark',
     exportedAt: new Date().toISOString(),
     version: app.getVersion(),
-    config: { ...cfg, apiKey: '' },
+    // Keys are secrets: never exported.
+    config: {
+      ...cfg,
+      profiles: cfg.profiles.map((p) => ({ id: p.id, name: p.name, baseUrl: p.baseUrl, model: p.model }))
+    },
     chats: store.readHistory(),
     board: store.readBoard()
   };
@@ -502,9 +588,17 @@ ipcMain.handle('data:import', async () => {
     if (Array.isArray(data.chats)) store.writeHistory(data.chats, store.readConfig().historyLimit);
     if (Array.isArray(data.board)) store.writeBoard(data.board);
     if (data.config && typeof data.config === 'object') {
-      // Keep the current API key - backups never contain it.
+      // Keep the current API keys - backups never contain them.
       const current = store.readConfig();
-      store.writeConfig({ ...data.config, apiKey: current.apiKey });
+      const byId = new Map(current.profiles.map((p) => [p.id, p]));
+      const profiles = (data.config.profiles || []).map((p) => {
+        const old = byId.get(p.id);
+        return {
+          ...p,
+          ...(old?.apiKeyEnc ? { apiKeyEnc: old.apiKeyEnc } : old?.apiKey ? { apiKey: old.apiKey } : {})
+        };
+      });
+      store.writeConfig({ ...data.config, profiles });
     }
     return { ok: true };
   } catch (err) {
@@ -573,6 +667,7 @@ ipcMain.handle('menu:show', (event, payload = {}) => {
 
 // ---------- Lifecycle ----------
 app.whenReady().then(() => {
+  protectStoredKeys();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

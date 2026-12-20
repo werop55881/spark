@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-20
+
+_Your keys, organized and protected._
+
+### Added
+- Provider profiles: save multiple API setups (name, Base URL, model, key) and
+  switch between them from the title bar; the last used one is remembered.
+- API keys are encrypted at rest with the OS credential storage
+  (Electron `safeStorage`) and never sent to the UI - it only shows whether a
+  key is saved.
+- Existing single-provider settings are migrated to a "Default" profile automatically.
+
+### Changed
+- Backups still exclude API keys, and importing a backup keeps your saved keys.
+
 ## [3.2.0] - 2026-12-20
 
 _More ways to capture, tidy and shape ideas._

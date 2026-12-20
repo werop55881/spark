@@ -165,24 +165,37 @@ async function main() {
   // 4. Store round-trip + migration
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-store-'));
   const store = createStore(path.join(tmp, 'app'));
-  assert.strictEqual(store.readConfig().model, 'gpt-4o-mini');
+  assert.deepStrictEqual(store.readConfig().profiles, []);
   store.writeConfig({
-    baseUrl: 'http://x/v1',
-    apiKey: 'k',
-    model: 'm',
+    profiles: [{ id: 'p1', name: 'Groq', baseUrl: 'http://x/v1', model: 'm', apiKey: 'k' }],
+    activeProfileId: 'p1',
     theme: 'light',
     streaming: false,
     defaults: { count: 8, flavor: 'game' },
     historyLimit: 50
   });
   const written = store.readConfig();
-  assert.strictEqual(written.model, 'm');
+  assert.strictEqual(written.profiles[0].model, 'm');
+  assert.strictEqual(written.profiles[0].apiKey, 'k');
+  assert.strictEqual(written.activeProfileId, 'p1');
   assert.strictEqual(written.theme, 'light');
   assert.strictEqual(written.streaming, false);
   assert.strictEqual(written.defaults.count, 8);
   assert.strictEqual(written.defaults.flavor, 'game');
   assert.strictEqual(written.defaults.tone, '');
   assert.strictEqual(written.historyLimit, 50);
+
+  // Legacy single-provider configs become the first profile.
+  const legacyCfgDir = path.join(tmp, 'legacy-cfg');
+  fs.mkdirSync(legacyCfgDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(legacyCfgDir, 'config.json'),
+    JSON.stringify({ baseUrl: 'http://legacy/v1', apiKey: 'old', model: 'old-model' })
+  );
+  const legacyCfg = createStore(legacyCfgDir).readConfig();
+  assert.strictEqual(legacyCfg.profiles[0].apiKey, 'old');
+  assert.strictEqual(legacyCfg.profiles[0].model, 'old-model');
+  assert.strictEqual(legacyCfg.activeProfileId, 'default');
   store.writeHistory([{ id: 'a', topic: 'legacy topic', createdAt: 1, ideas: [{ title: 'Old idea' }] }]);
   const migrated = store.readHistory()[0];
   assert.strictEqual(migrated.id, 'a');
@@ -207,7 +220,7 @@ async function main() {
   fs.writeFileSync(path.join(oldDir, 'config.json'), JSON.stringify({ apiKey: 'legacy' }));
   const store2 = createStore(path.join(tmp, 'app2'));
   assert.strictEqual(store2.migrateConfigFrom(path.join(oldDir, 'config.json')), true);
-  assert.strictEqual(store2.readConfig().apiKey, 'legacy');
+  assert.strictEqual(store2.readConfig().profiles[0].apiKey, 'legacy');
   assert.strictEqual(store2.migrateConfigFrom(path.join(oldDir, 'config.json')), false);
   console.log('ok - store round-trip + migration');
 

@@ -17,6 +17,7 @@
         <button id="view-board" class="view-btn">Board</button>
       </nav>
       <div class="topbar-actions">
+        <select id="profile-switch" class="profile-switch" title="Active provider"></select>
         <span id="version" class="version"></span>
         <button id="theme-btn" class="icon-btn theme-btn" title="Toggle light/dark theme">🌙</button>
         <button id="settings-btn" class="ghost-btn" title="Settings">⚙ Settings</button>
@@ -198,6 +199,24 @@
           Works with any OpenAI-compatible API (OpenAI, Groq, Together, Ollama…). The key is stored locally on
           this machine.
         </p>
+
+        <h3 class="settings-sub">Provider</h3>
+        <div class="row">
+          <div class="control grow">
+            <label class="field-label" for="cfg-provider">Saved provider</label>
+            <select id="cfg-provider"></select>
+          </div>
+          <div class="control">
+            <label class="field-label">&nbsp;</label>
+            <div class="row">
+              <button id="cfg-add-provider" type="button" class="ghost-btn small">+ Add</button>
+              <button id="cfg-del-provider" type="button" class="ghost-btn small danger">Remove</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="field-label" for="cfg-name">Name</label>
+        <input id="cfg-name" type="text" placeholder="Groq - fast" />
 
         <label class="field-label" for="cfg-base">Base URL</label>
         <input id="cfg-base" type="text" placeholder="https://api.openai.com/v1" />
