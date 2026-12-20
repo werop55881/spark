@@ -123,14 +123,21 @@ main {
   flex-shrink: 0;
 }
 
-.composer textarea {
+.topic-slot {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  width: 100%;
+}
+
+.topic-slot textarea {
   flex: 1;
   resize: none;
   max-height: 180px;
   min-height: 44px;
 }
 
-.composer .primary-btn {
+.topic-slot .primary-btn {
   flex-shrink: 0;
   height: 44px;
 }

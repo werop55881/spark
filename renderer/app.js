@@ -3,6 +3,9 @@ const $ = (sel) => document.querySelector(sel);
 const els = {
   topic: $('#topic'),
   controlsPanel: $('#controls-panel'),
+  cardSlot: $('#card-input-slot'),
+  composer: $('#composer'),
+  composerSlot: $('#composer-input-slot'),
   flavor: $('#flavor'),
   count: $('#count'),
   tone: $('#tone'),
@@ -424,6 +427,16 @@ function updateResultsHead() {
 function renderChat(chat) {
   els.results.innerHTML = '';
   els.controlsPanel.hidden = !!chat;
+
+  // The input follows the context: in the card for a new chat, docked at the
+  // bottom of the window inside a chat.
+  const slot = chat ? els.composerSlot : els.cardSlot;
+  if (els.topic.parentElement !== slot) {
+    slot.appendChild(els.topic);
+    slot.appendChild(els.generateBtn);
+  }
+  els.composer.hidden = !chat;
+
   if (!chat) {
     els.results.innerHTML = '<p class="empty-state">Start a chat - type a topic and hit Send ✦</p>';
     updateResultsHead();

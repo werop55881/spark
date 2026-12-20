@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-20
+
+### Fixed
+- The topic field is back on the controls card when starting a new chat: the
+  input now lives in the card for new chats and docks to the bottom composer
+  inside a chat.
+
 ## [1.5.1] - 2026-12-19
 
 ### Changed
