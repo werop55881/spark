@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-19
+
+### Added
+- Multiple chats: every generation is a chat thread listed in the sidebar, with
+  a "＋ New" button, and follow-up messages that keep the conversation context
+  ("make #2 cozier", "more like the bakery one").
+- Follow-up messages render as chat bubbles above their ideas.
+
+### Changed
+- The sidebar now lists chats instead of one-shot generations; older history
+  entries are migrated into chats automatically.
+- Rerolls and favorites are stored in the chat they belong to.
+
 ## [1.3.3] - 2026-12-19
 
 ### Fixed

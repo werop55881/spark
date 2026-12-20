@@ -9,7 +9,7 @@
 const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs');
-const { buildPrompt, parseIdeas, makeLineParser, callLLM } = require('../lib/llm');
+const { buildPrompt, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('../lib/llm');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'renderer');
@@ -72,9 +72,9 @@ function serveStatic(req, res) {
   });
 }
 
-async function handleGenerate(req, res) {
-  const options = await readBody(req);
-  if (!options.topic) return sendJson(res, 400, { error: 'Missing topic.' });
+async function handleChat(req, res) {
+  const { messages, flavor, temperature } = await readBody(req);
+  if (!Array.isArray(messages) || !messages.length) return sendJson(res, 400, { error: 'Missing messages.' });
   if (!cfg.apiKey) return sendJson(res, 500, { error: 'Server has no SPARK_API_KEY configured.' });
 
   res.writeHead(200, {
@@ -91,8 +91,8 @@ async function handleGenerate(req, res) {
 
   try {
     const full = await callLLM(cfg, {
-      messages: buildPrompt(options),
-      temperature: Number(options.temperature) || 0.9,
+      messages: buildChatMessages(messages, { flavor }),
+      temperature: Number(temperature) || 0.9,
       stream: true,
       onDelta
     });
@@ -130,7 +130,7 @@ async function handleReroll(req, res) {
 
 const server = http.createServer(async (req, res) => {
   try {
-    if (req.method === 'POST' && req.url === '/api/generate') return await handleGenerate(req, res);
+    if (req.method === 'POST' && req.url === '/api/chat') return await handleChat(req, res);
     if (req.method === 'POST' && req.url === '/api/reroll') return await handleReroll(req, res);
     if (req.method === 'GET') return serveStatic(req, res);
     res.writeHead(405);

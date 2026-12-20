@@ -6,7 +6,7 @@ contextBridge.exposeInMainWorld('api', {
   getConfig: () => ipcRenderer.invoke('config:get'),
   setConfig: (cfg) => ipcRenderer.invoke('config:set', cfg),
   testConnection: () => ipcRenderer.invoke('config:test'),
-  generate: (options) => ipcRenderer.invoke('ideas:generate', options),
+  send: (payload) => ipcRenderer.invoke('chat:send', payload),
   reroll: (payload) => ipcRenderer.invoke('ideas:reroll', payload),
   onIdea: (cb) => {
     ipcRenderer.on('ideas:idea', (_e, data) => cb(data));

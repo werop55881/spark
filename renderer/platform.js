@@ -3,7 +3,7 @@
 (() => {
   if (window.api) return;
 
-  const key = 'spark.history';
+  const historyKey = 'spark.chats';
   const configKey = 'spark.config';
   const DEFAULT_CONFIG = {
     baseUrl: '',
@@ -14,6 +14,7 @@
     historyLimit: 200,
     theme: 'dark'
   };
+
   const readConfig = () => {
     try {
       const cfg = JSON.parse(localStorage.getItem(configKey)) || {};
@@ -22,30 +23,57 @@
       return { ...DEFAULT_CONFIG };
     }
   };
-  const readH = () => {
+
+  const readChats = () => {
     try {
-      return JSON.parse(localStorage.getItem(key)) || [];
+      return JSON.parse(localStorage.getItem(historyKey)) || [];
     } catch {
       return [];
     }
   };
-  const writeH = (h) => localStorage.setItem(key, JSON.stringify(h.slice(0, readConfig().historyLimit || 200)));
+
+  const writeChats = (chats) =>
+    localStorage.setItem(historyKey, JSON.stringify(chats.slice(0, readConfig().historyLimit || 200)));
+
   const uuid = () =>
     (crypto.randomUUID && crypto.randomUUID()) ||
     `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
   let ideaHandler = null;
 
-  async function streamGenerate(options) {
-    const res = await fetch('/api/generate', {
+  async function send({ chatId, text, controls = {} }) {
+    const chats = readChats();
+    let chat = chats.find((c) => c.id === chatId);
+    if (!chat) {
+      chat = { id: uuid(), title: text.slice(0, 80) || 'New chat', createdAt: Date.now(), updatedAt: Date.now(), messages: [] };
+    }
+    const isFirst = chat.messages.length === 0;
+    const userMsg = {
+      role: 'user',
+      content: text,
+      ...(isFirst
+        ? {
+            controls: {
+              count: Number(controls.count) || 5,
+              tone: controls.tone || '',
+              audience: controls.audience || '',
+              constraints: controls.constraints || ''
+            }
+          }
+        : {})
+    };
+    const messages = [...chat.messages, userMsg];
+
+    const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(options)
+      body: JSON.stringify({ messages, flavor: controls.flavor, temperature: controls.temperature })
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       return { ok: false, error: data.error || res.statusText };
     }
+
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     const ideas = [];
@@ -74,17 +102,16 @@
       }
     }
     if (!ideas.length) return { ok: false, error: 'The model returned no ideas.' };
-    const entry = {
-      id: uuid(),
-      createdAt: Date.now(),
-      topic: options.topic,
-      flavor: options.flavor || 'any',
-      ideas: ideas.map((i) => ({ ...i, favorite: false }))
-    };
-    const h = readH();
-    h.unshift(entry);
-    writeH(h);
-    return { ok: true, ideas: entry.ideas, historyId: entry.id };
+
+    chat.messages.push(userMsg);
+    chat.messages.push({ role: 'assistant', content: '', ideas: ideas.map((i) => ({ ...i, favorite: false })) });
+    chat.updatedAt = Date.now();
+    const idx = chats.findIndex((c) => c.id === chat.id);
+    if (idx === -1) chats.unshift(chat);
+    else chats[idx] = chat;
+    writeChats(chats);
+
+    return { ok: true, chatId: chat.id, messageIndex: chat.messages.length - 1, ideas: chat.messages[chat.messages.length - 1].ideas };
   }
 
   window.api = {
@@ -95,7 +122,7 @@
       return true;
     },
     testConnection: async () => ({ ok: false, error: 'Configure the server with SPARK_API_KEY / SPARK_MODEL.' }),
-    generate: streamGenerate,
+    send,
     reroll: async (payload) => {
       try {
         const res = await fetch('/api/reroll', {
@@ -105,6 +132,18 @@
         });
         const data = await res.json();
         if (!res.ok) return { ok: false, error: data.error || res.statusText };
+        const { chatId, messageIndex, ideaIndex } = payload;
+        if (chatId != null && messageIndex != null && ideaIndex != null) {
+          const chats = readChats();
+          const chat = chats.find((c) => c.id === chatId);
+          const msg = chat?.messages?.[messageIndex];
+          if (msg?.ideas?.[ideaIndex]) {
+            const favorite = msg.ideas[ideaIndex].favorite;
+            msg.ideas[ideaIndex] = { ...data.idea, favorite };
+            chat.updatedAt = Date.now();
+            writeChats(chats);
+          }
+        }
         return { ok: true, idea: data.idea };
       } catch (err) {
         return { ok: false, error: err.message };
@@ -114,22 +153,21 @@
       ideaHandler = cb;
     },
     history: {
-      list: async () => readH(),
+      list: async () => readChats(),
       delete: async (id) => {
-        writeH(readH().filter((e) => e.id !== id));
+        writeChats(readChats().filter((e) => e.id !== id));
         return true;
       },
       clear: async () => {
-        writeH([]);
+        writeChats([]);
         return true;
       },
-      toggleFavorite: async ({ historyId, index }) => {
-        const h = readH();
-        const entry = h.find((e) => e.id === historyId);
-        const idea = entry?.ideas?.[index];
+      toggleFavorite: async ({ chatId, messageIndex, ideaIndex }) => {
+        const chats = readChats();
+        const idea = chats.find((c) => c.id === chatId)?.messages?.[messageIndex]?.ideas?.[ideaIndex];
         if (!idea) return false;
         idea.favorite = !idea.favorite;
-        writeH(h);
+        writeChats(chats);
         return idea.favorite;
       }
     },

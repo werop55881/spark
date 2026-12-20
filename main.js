@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, shell, dialog, Menu } = require('electron')
 const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
-const { buildPrompt, parseIdeas, makeLineParser, callLLM } = require('./lib/llm');
+const { buildPrompt, buildChatMessages, parseIdeas, makeLineParser, callLLM } = require('./lib/llm');
 const { createStore } = require('./lib/store');
 
 const store = createStore(app.getPath('userData'));
@@ -30,9 +30,46 @@ function createWindow() {
   return win;
 }
 
-// ---------- Generation ----------
-async function generate(options, onIdea) {
+function saveChat(chat) {
+  const chats = store.readHistory();
+  const idx = chats.findIndex((c) => c.id === chat.id);
+  if (idx === -1) chats.unshift(chat);
+  else chats[idx] = chat;
+  store.writeHistory(chats, store.readConfig().historyLimit);
+}
+
+// ---------- Chat ----------
+async function sendMessage({ chatId, text, controls = {} }, onIdea) {
   const cfg = store.readConfig();
+  const chats = store.readHistory();
+  let chat = chats.find((c) => c.id === chatId);
+  if (!chat) {
+    chat = {
+      id: crypto.randomUUID(),
+      title: text.slice(0, 80) || 'New chat',
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      messages: []
+    };
+  }
+
+  const isFirst = chat.messages.length === 0;
+  const userMsg = {
+    role: 'user',
+    content: text,
+    ...(isFirst
+      ? {
+          controls: {
+            count: Number(controls.count) || 5,
+            tone: controls.tone || '',
+            audience: controls.audience || '',
+            constraints: controls.constraints || ''
+          }
+        }
+      : {})
+  };
+  const messages = buildChatMessages([...chat.messages, userMsg], { flavor: controls.flavor });
+
   const streamed = [];
   const onDelta = makeLineParser((idea) => {
     streamed.push(idea);
@@ -40,8 +77,8 @@ async function generate(options, onIdea) {
   });
 
   const full = await callLLM(cfg, {
-    messages: buildPrompt(options),
-    temperature: Number(options.temperature) || 0.9,
+    messages,
+    temperature: Number(controls.temperature) || 0.9,
     stream: true,
     onDelta
   });
@@ -50,21 +87,20 @@ async function generate(options, onIdea) {
   if (!ideas.length) ideas = parseIdeas(full);
   if (!ideas.length) throw new Error('The model returned no ideas.');
 
-  const entry = {
-    id: crypto.randomUUID(),
-    createdAt: Date.now(),
-    topic: options.topic,
-    flavor: options.flavor || 'any',
-    ideas: ideas.map((i) => ({ ...i, favorite: false }))
-  };
-  const history = store.readHistory();
-  history.unshift(entry);
-  store.writeHistory(history, store.readConfig().historyLimit);
+  chat.messages.push(userMsg);
+  chat.messages.push({ role: 'assistant', content: '', ideas: ideas.map((i) => ({ ...i, favorite: false })) });
+  chat.updatedAt = Date.now();
+  saveChat(chat);
 
-  return { ideas: entry.ideas, historyId: entry.id };
+  return {
+    chatId: chat.id,
+    messageIndex: chat.messages.length - 1,
+    ideas: chat.messages[chat.messages.length - 1].ideas
+  };
 }
 
-async function reroll({ idea, flavor }) {
+async function reroll(payload) {
+  const { idea, flavor, chatId, messageIndex, ideaIndex } = payload;
   const cfg = store.readConfig();
   const options = {
     topic: `${idea.title} - ${idea.pitch}`,
@@ -75,7 +111,21 @@ async function reroll({ idea, flavor }) {
   const full = await callLLM(cfg, { messages: buildPrompt(options), temperature: 1.0, stream: false });
   const ideas = parseIdeas(full);
   if (!ideas.length) throw new Error('No replacement came back.');
-  return ideas[0];
+  const replacement = ideas[0];
+
+  // Keep the stored chat in sync when the reroll came from a card.
+  if (chatId != null && messageIndex != null && ideaIndex != null) {
+    const chats = store.readHistory();
+    const chat = chats.find((c) => c.id === chatId);
+    const msg = chat?.messages?.[messageIndex];
+    if (msg?.ideas?.[ideaIndex]) {
+      const favorite = msg.ideas[ideaIndex].favorite;
+      msg.ideas[ideaIndex] = { ...replacement, favorite };
+      chat.updatedAt = Date.now();
+      store.writeHistory(chats, cfg.historyLimit);
+    }
+  }
+  return replacement;
 }
 
 // ---------- IPC: config ----------
@@ -114,7 +164,7 @@ ipcMain.handle('config:test', async () => {
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:open-data-folder', () => shell.openPath(store.dir));
 
-// ---------- IPC: ideas ----------
+// ---------- IPC: chat ----------
 function withHint(message) {
   if (/model_not_found|does not exist or you do not have access/i.test(message)) {
     return `${message} - check the Model field in Settings (it needs the exact model id, e.g. llama-3.3-70b-versatile for Groq).`;
@@ -122,14 +172,12 @@ function withHint(message) {
   return message;
 }
 
-ipcMain.handle('ideas:generate', async (event, options) => {
+ipcMain.handle('chat:send', async (event, payload) => {
   const sender = event.sender;
-  const send = (channel, payload) => {
-    if (!sender.isDestroyed()) sender.send(channel, payload);
-  };
   try {
-    const result = await generate(options, (idea, index) => send('ideas:idea', { idea, index }));
-    send('ideas:done', { historyId: result.historyId });
+    const result = await sendMessage(payload, (idea, index) => {
+      if (!sender.isDestroyed()) sender.send('ideas:idea', { idea, index });
+    });
     return { ok: true, ...result };
   } catch (err) {
     return { ok: false, error: withHint(err.message) };
@@ -144,7 +192,7 @@ ipcMain.handle('ideas:reroll', async (_e, payload) => {
   }
 });
 
-// ---------- IPC: history ----------
+// ---------- IPC: chats (history) ----------
 ipcMain.handle('history:list', () => store.readHistory());
 ipcMain.handle('history:delete', (_e, id) => {
   store.writeHistory(store.readHistory().filter((h) => h.id !== id));
@@ -154,13 +202,12 @@ ipcMain.handle('history:clear', () => {
   store.writeHistory([]);
   return true;
 });
-ipcMain.handle('history:toggle-favorite', (_e, { historyId, index }) => {
-  const history = store.readHistory();
-  const entry = history.find((h) => h.id === historyId);
-  const idea = entry?.ideas?.[index];
+ipcMain.handle('history:toggle-favorite', (_e, { chatId, messageIndex, ideaIndex }) => {
+  const chats = store.readHistory();
+  const idea = chats.find((c) => c.id === chatId)?.messages?.[messageIndex]?.ideas?.[ideaIndex];
   if (!idea) return false;
   idea.favorite = !idea.favorite;
-  store.writeHistory(history);
+  store.writeHistory(chats, store.readConfig().historyLimit);
   return idea.favorite;
 });
 
@@ -194,17 +241,17 @@ ipcMain.handle('menu:show', (event, payload = {}) => {
 
   let template;
   if (payload.type === 'idea') {
-    const index = Number(payload.index);
+    const ref = { messageIndex: Number(payload.messageIndex), ideaIndex: Number(payload.ideaIndex) };
     template = [
-      { label: 'Copy idea', click: () => send('copy', { index }) },
-      { label: 'Reroll', click: () => send('reroll', { index }) },
-      { label: 'Toggle favorite', click: () => send('star', { index }) },
-      { label: 'More like this', click: () => send('more', { index }) }
+      { label: 'Copy idea', click: () => send('copy', ref) },
+      { label: 'Reroll', click: () => send('reroll', ref) },
+      { label: 'Toggle favorite', click: () => send('star', ref) },
+      { label: 'More like this', click: () => send('more', ref) }
     ];
   } else if (payload.type === 'history') {
     const id = String(payload.id);
     template = [
-      { label: 'Load', click: () => send('load', { id }) },
+      { label: 'Open', click: () => send('load', { id }) },
       { label: 'Delete', click: () => send('delete', { id }) }
     ];
   } else {

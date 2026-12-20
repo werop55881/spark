@@ -129,6 +129,11 @@ main {
   justify-content: space-between;
 }
 
+.sidebar-actions {
+  display: flex;
+  gap: 2px;
+}
+
 .sidebar-title {
   font-size: 12px;
   font-weight: 600;
@@ -436,6 +441,18 @@ input[type='range'] {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.msg.user {
+  align-self: flex-end;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 14px 14px 4px 14px;
+  padding: 10px 14px;
+  max-width: 85%;
+  white-space: pre-wrap;
+  font-size: 14px;
+  color: var(--text);
 }
 
 .idea-card {

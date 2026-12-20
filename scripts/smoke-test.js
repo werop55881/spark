@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const assert = require('node:assert');
 
 const ROOT = path.join(__dirname, '..');
-const { callLLM, makeLineParser, parseIdeas, buildPrompt } = require(path.join(ROOT, 'lib', 'llm.js'));
+const { callLLM, makeLineParser, parseIdeas, buildPrompt, buildChatMessages } = require(path.join(ROOT, 'lib', 'llm.js'));
 const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
 
 const IDEAS = [
@@ -64,6 +64,20 @@ async function main() {
   assert.strictEqual(parseIdeas('```json\n' + JSON.stringify(IDEAS) + '\n```').length, 3);
   console.log('ok - JSON array fallback');
 
+  // 3b. Chat prompt building
+  const chatMsgs = buildChatMessages(
+    [
+      { role: 'user', content: 'topic', controls: { count: 3 } },
+      { role: 'assistant', ideas: IDEAS }
+    ],
+    { flavor: 'startup' }
+  );
+  assert.strictEqual(chatMsgs[0].role, 'system');
+  assert.ok(chatMsgs[0].content.includes('startup'));
+  assert.ok(chatMsgs[1].content.includes('Number of ideas: 3'));
+  assert.ok(chatMsgs[2].content.includes('Moss Radio'));
+  console.log('ok - chat prompt building');
+
   // 4. Store round-trip + migration
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-store-'));
   const store = createStore(path.join(tmp, 'app'));
@@ -85,9 +99,13 @@ async function main() {
   assert.strictEqual(written.defaults.flavor, 'game');
   assert.strictEqual(written.defaults.tone, '');
   assert.strictEqual(written.historyLimit, 50);
-  store.writeHistory([{ id: 'a', ideas: [] }]);
-  assert.strictEqual(store.readHistory()[0].id, 'a');
-  store.writeHistory([{ id: 'a' }, { id: 'b' }], 1);
+  store.writeHistory([{ id: 'a', topic: 'legacy topic', createdAt: 1, ideas: [{ title: 'Old idea' }] }]);
+  const migrated = store.readHistory()[0];
+  assert.strictEqual(migrated.id, 'a');
+  assert.strictEqual(migrated.title, 'legacy topic');
+  assert.strictEqual(migrated.messages.length, 2);
+  assert.strictEqual(migrated.messages[1].ideas[0].title, 'Old idea');
+  store.writeHistory([{ id: 'a', messages: [] }, { id: 'b', messages: [] }], 1);
   assert.strictEqual(store.readHistory().length, 1);
   const oldDir = path.join(tmp, 'old');
   fs.mkdirSync(oldDir, { recursive: true });
@@ -110,10 +128,10 @@ async function main() {
   assert.ok((await pageRes.text()).includes('<title>Spark</title>'));
   console.log('ok - web serves UI');
 
-  const genRes = await fetch('http://localhost:4124/api/generate', {
+  const genRes = await fetch('http://localhost:4124/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topic: 'test', count: 3 })
+    body: JSON.stringify({ messages: [{ role: 'user', content: 'test' }], temperature: 0.9 })
   });
   assert.strictEqual(genRes.status, 200);
   const msgs = (await genRes.text()).trim().split('\n').map((l) => JSON.parse(l));
