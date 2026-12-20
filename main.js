@@ -34,11 +34,15 @@ function encryptSecret(plain) {
   return '';
 }
 
-function revealSecret(profile) {
+async function revealSecret(profile) {
   if (!profile) return '';
   if (profile.apiKeyEnc) {
     try {
-      return safeStorage.decryptString(Buffer.from(profile.apiKeyEnc, 'base64'));
+      const buf = Buffer.from(profile.apiKeyEnc, 'base64');
+      if (typeof safeStorage.decryptStringAsync === 'function') {
+        return await safeStorage.decryptStringAsync(buf);
+      }
+      return safeStorage.decryptString(buf);
     } catch {
       return '';
     }
@@ -46,14 +50,14 @@ function revealSecret(profile) {
   return profile.apiKey || '';
 }
 
-function activeConfig() {
+async function activeConfig() {
   const cfg = store.readConfig();
   const profile = cfg.profiles.find((p) => p.id === cfg.activeProfileId) || cfg.profiles[0];
   if (!profile) return { baseUrl: 'https://api.openai.com/v1', apiKey: '', model: 'gpt-4o-mini' };
   return {
     baseUrl: profile.baseUrl || 'https://api.openai.com/v1',
     model: profile.model || 'gpt-4o-mini',
-    apiKey: revealSecret(profile)
+    apiKey: await revealSecret(profile)
   };
 }
 
@@ -136,7 +140,7 @@ async function streamAssistant(cfg, messages, controls, onIdea) {
 }
 
 async function sendMessage({ chatId, text, controls = {} }, onIdea) {
-  const cfg = activeConfig();
+  const cfg = await activeConfig();
   const chats = store.readHistory();
   let chat = chats.find((c) => c.id === chatId);
   if (!chat) {
@@ -192,7 +196,7 @@ async function sendMessage({ chatId, text, controls = {} }, onIdea) {
 async function maybeGenerateTitle(chat) {
   if (chat.messages.length !== 2) return chat.title;
   try {
-    const cfg = activeConfig();
+    const cfg = await activeConfig();
     const first = chat.messages[0].content;
     const ideaTitles = (chat.messages[1].ideas || []).map((i) => i.title).slice(0, 3);
     const text = await callLLM(cfg, {
@@ -224,7 +228,7 @@ async function maybeGenerateTitle(chat) {
 
 // Re-run the last user message, replacing the trailing assistant answer.
 async function regenerateChat({ chatId, controls = {} }, onIdea) {
-  const cfg = activeConfig();
+  const cfg = await activeConfig();
   const chats = store.readHistory();
   const chat = chats.find((c) => c.id === chatId);
   if (!chat) throw new Error('Chat not found.');
@@ -256,7 +260,7 @@ async function regenerateChat({ chatId, controls = {} }, onIdea) {
 
 async function reroll(payload) {
   const { idea, flavor, chatId, messageIndex, ideaIndex } = payload;
-  const cfg = activeConfig();
+  const cfg = await activeConfig();
   const options = {
     topic: `${idea.title} - ${idea.pitch}`,
     count: 1,
@@ -319,7 +323,7 @@ ipcMain.handle('config:set', (_e, incoming) => {
   return true;
 });
 ipcMain.handle('config:test', async () => {
-  const cfg = activeConfig();
+  const cfg = await activeConfig();
   if (!cfg.apiKey) return { ok: false, error: 'No API key set.' };
   const url = `${String(cfg.baseUrl).replace(/\/+$/, '')}/models`;
   try {
@@ -392,7 +396,7 @@ ipcMain.handle('ideas:reroll', async (_e, payload) => {
 ipcMain.handle('ideas:remix', async (_e, { ideaA, ideaB, flavor } = {}) => {
   try {
     if (!ideaA?.title || !ideaB?.title) throw new Error('Pick two ideas to remix.');
-    const cfg = activeConfig();
+    const cfg = await activeConfig();
     const full = await callLLM(cfg, {
       messages: buildRemixPrompt({ ideaA, ideaB, flavor }),
       temperature: 1.0,
@@ -410,7 +414,7 @@ ipcMain.handle('ideas:remix', async (_e, { ideaA, ideaB, flavor } = {}) => {
 ipcMain.handle('ideas:develop', async (_e, { idea, flavor } = {}) => {
   try {
     if (!idea?.title) throw new Error('Missing idea.');
-    const cfg = activeConfig();
+    const cfg = await activeConfig();
     const full = await callLLM(cfg, {
       messages: buildDevelopPrompt({ idea, flavor }),
       temperature: 0.7,
@@ -426,7 +430,7 @@ ipcMain.handle('ideas:develop', async (_e, { idea, flavor } = {}) => {
 ipcMain.handle('ideas:prototype', async (_e, { idea, development } = {}) => {
   try {
     if (!idea?.title) throw new Error('Missing idea.');
-    const cfg = activeConfig();
+    const cfg = await activeConfig();
     const full = await callLLM(cfg, {
       messages: buildPrototypePrompt({ idea, development }),
       temperature: 0.8,
@@ -476,6 +480,11 @@ ipcMain.handle('history:rename', (_e, { id, title }) => {
 
 // ---------- IPC: UI state ----------
 ipcMain.handle('state:get', () => store.readState());
+ipcMain.handle('state:set', (_e, patch) => {
+  if (!patch || typeof patch !== 'object') return false;
+  store.writeState({ ...store.readState(), ...patch });
+  return true;
+});
 ipcMain.handle('state:set-last-chat', (_e, id) => {
   store.writeState({ ...store.readState(), lastChatId: id || '' });
   return true;

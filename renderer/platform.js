@@ -299,7 +299,25 @@
         return idea.favorite;
       }
     },
-    getState: async () => ({ lastChatId: localStorage.getItem(lastChatKey) || '' }),
+    getState: async () => {
+      let ui = {};
+      try {
+        ui = JSON.parse(localStorage.getItem('spark.state')) || {};
+      } catch {
+        ui = {};
+      }
+      return { ...ui, lastChatId: localStorage.getItem(lastChatKey) || '' };
+    },
+    setState: async (patch) => {
+      let ui = {};
+      try {
+        ui = JSON.parse(localStorage.getItem('spark.state')) || {};
+      } catch {
+        ui = {};
+      }
+      localStorage.setItem('spark.state', JSON.stringify({ ...ui, ...patch }));
+      return true;
+    },
     setLastChat: async (id) => {
       localStorage.setItem(lastChatKey, id || '');
       return true;

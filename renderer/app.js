@@ -182,6 +182,37 @@ function ideaAt(messageIndex, ideaIndex) {
   return activeChat?.messages?.[messageIndex]?.ideas?.[ideaIndex] || null;
 }
 
+// Draggable sidebar width.
+function setupSidebarResize() {
+  const handle = $('#sidebar-resize');
+  const root = document.documentElement;
+  let dragging = false;
+
+  const applyWidth = (w) => {
+    const clamped = Math.min(Math.max(w, 180), 480);
+    root.style.setProperty('--sidebar-width', `${clamped}px`);
+    return clamped;
+  };
+
+  handle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    dragging = true;
+    handle.classList.add('dragging');
+    document.body.classList.add('resizing');
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (dragging) applyWidth(e.clientX);
+  });
+  window.addEventListener('mouseup', async () => {
+    if (!dragging) return;
+    dragging = false;
+    handle.classList.remove('dragging');
+    document.body.classList.remove('resizing');
+    const w = parseInt(root.style.getPropertyValue('--sidebar-width'), 10);
+    if (w) await window.api.setState({ sidebarWidth: w });
+  });
+}
+
 // Little pop animation on every button click.
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('button');

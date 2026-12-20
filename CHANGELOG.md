@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-20
+
+_Drag to fit._
+
+### Added
+- The chats sidebar is resizable (drag its edge, 180-480 px) and the width is
+  remembered across launches.
+
+### Fixed
+- Replaced the deprecated `safeStorage.decryptString` with its async variant.
+
 ## [3.4.0] - 2026-12-20
 
 _Providers get their own home._

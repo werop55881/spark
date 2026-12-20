@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('api', {
     toggleFavorite: (payload) => ipcRenderer.invoke('history:toggle-favorite', payload)
   },
   getState: () => ipcRenderer.invoke('state:get'),
+  setState: (patch) => ipcRenderer.invoke('state:set', patch),
   setLastChat: (id) => ipcRenderer.invoke('state:set-last-chat', id),
   board: {
     list: () => ipcRenderer.invoke('board:list'),

@@ -21,6 +21,10 @@ document.addEventListener('keydown', (e) => {
   setupContextMenus();
 
   const state = await window.api.getState();
+  if (state.sidebarWidth) {
+    document.documentElement.style.setProperty('--sidebar-width', `${state.sidebarWidth}px`);
+  }
+  setupSidebarResize();
   const last = state.lastChatId ? chats.find((c) => c.id === state.lastChatId) : null;
   if (last) loadChat(last);
   else renderChat(null);
