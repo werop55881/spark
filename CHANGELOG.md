@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-20
+
+### Added
+- Develop idea: the ✎ button on a board card expands an idea into a structured
+  development - punchier name, elevator pitch, audience, strengths, critique,
+  first steps, risks and a verdict. It is saved on the board card and can be
+  reopened or redone. Available on desktop and web (`/api/develop`).
+
 ## [2.2.2] - 2026-12-20
 
 ### Added

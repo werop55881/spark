@@ -194,6 +194,20 @@
         return { ok: false, error: err.message };
       }
     },
+    develop: async (payload) => {
+      try {
+        const res = await fetch('/api/develop', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) return { ok: false, error: data.error || res.statusText };
+        return { ok: true, development: data.development };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    },
     history: {
       list: async () => readChats(),
       delete: async (id) => {
@@ -259,6 +273,7 @@
         if (!item) return { ok: false, error: 'Not found.' };
         if (['spark', 'exploring', 'building', 'parked'].includes(patch.status)) item.status = patch.status;
         if (typeof patch.notes === 'string') item.notes = patch.notes.slice(0, 5000);
+        if (patch.development && typeof patch.development === 'object') item.development = patch.development;
         item.updatedAt = Date.now();
         localStorage.setItem('spark.board', JSON.stringify(items));
         return { ok: true, item };

@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('api', {
   regenerate: (payload) => ipcRenderer.invoke('chat:regenerate', payload),
   reroll: (payload) => ipcRenderer.invoke('ideas:reroll', payload),
   remix: (payload) => ipcRenderer.invoke('ideas:remix', payload),
+  develop: (payload) => ipcRenderer.invoke('ideas:develop', payload),
   onIdea: (cb) => {
     ipcRenderer.on('ideas:idea', (_e, data) => cb(data));
   },

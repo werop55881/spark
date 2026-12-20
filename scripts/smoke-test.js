@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const assert = require('node:assert');
 
 const ROOT = path.join(__dirname, '..');
-const { callLLM, makeLineParser, parseIdeas, buildPrompt, buildChatMessages, buildRemixPrompt } = require(path.join(ROOT, 'lib', 'llm.js'));
+const { callLLM, makeLineParser, parseIdeas, buildPrompt, buildChatMessages, buildRemixPrompt, buildDevelopPrompt, parseDevelopment } = require(path.join(ROOT, 'lib', 'llm.js'));
 const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
 
 const IDEAS = [
@@ -30,6 +30,10 @@ const mock = http.createServer((req, res) => {
     const reqJson = JSON.parse(body || '{}');
     if (!reqJson.stream) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
+      if (JSON.stringify(reqJson.messages || []).includes('idea developer')) {
+        const dev = { name: 'Moss FM', pitch: 'Plant radio.', audience: 'Plant lovers', strengths: ['calm'], critique: ['niche'], firstSteps: ['prototype'], risks: ['hardware'], verdict: 'Worth a try.' };
+        return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(dev) } }] }));
+      }
       return res.end(JSON.stringify({ choices: [{ message: { content: JSONL } }] }));
     }
     res.writeHead(200, { 'Content-Type': 'text/event-stream' });
@@ -84,6 +88,14 @@ async function main() {
   assert.ok(remixMsgs[1].content.includes('Moss Radio'));
   assert.ok(remixMsgs[1].content.includes('Leftover Lottery'));
   console.log('ok - remix prompt');
+
+  // 3d. Develop prompt + parse
+  const devMsgs = buildDevelopPrompt({ idea: IDEAS[0] });
+  assert.strictEqual(devMsgs[0].role, 'system');
+  const dev = parseDevelopment('```json\n' + JSON.stringify({ name: 'N', pitch: 'P', audience: 'A', strengths: ['x'], critique: [], firstSteps: ['y'], risks: [], verdict: 'V' }) + '\n```');
+  assert.strictEqual(dev.name, 'N');
+  assert.deepStrictEqual(dev.firstSteps, ['y']);
+  console.log('ok - develop prompt + parse');
 
   // 4. Store round-trip + migration
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-store-'));
@@ -169,6 +181,15 @@ async function main() {
   const remixData = await remixRes.json();
   assert.ok(remixData.idea?.title);
   console.log('ok - web remix');
+
+  const devRes = await fetch('http://localhost:4124/api/develop', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idea: IDEAS[0] })
+  });
+  const devData = await devRes.json();
+  assert.strictEqual(devData.development.name, 'Moss FM');
+  console.log('ok - web develop');
 
   web.kill();
   mock.close();

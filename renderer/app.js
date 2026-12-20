@@ -57,7 +57,12 @@ const els = {
   tournamentDialog: $('#tournament-dialog'),
   tournamentMatch: $('#tournament-match'),
   tournamentProgress: $('#tournament-progress'),
-  tournamentCancel: $('#tournament-cancel')
+  tournamentCancel: $('#tournament-cancel'),
+  developDialog: $('#develop-dialog'),
+  developTitle: $('#develop-title'),
+  developBody: $('#develop-body'),
+  developRedo: $('#develop-redo'),
+  developClose: $('#develop-close')
 };
 
 const FIRST_PLACEHOLDER = 'e.g. cozy video games, sustainable packaging, sci-fi short stories…';
@@ -841,7 +846,10 @@ function boardCardEl(item) {
   card.innerHTML = `
     <div class="board-card-head">
       <h4>${esc(item.idea.title)}</h4>
-      <button class="icon-btn" data-del title="Remove from board">×</button>
+      <div class="board-card-tools">
+        <button class="icon-btn" data-develop title="Develop this idea">✎</button>
+        <button class="icon-btn" data-del title="Remove from board">×</button>
+      </div>
     </div>
     <p class="board-pitch">${esc(item.idea.pitch)}</p>
     ${item.idea.twist ? `<p class="twist">${esc(item.idea.twist)}</p>` : ''}
@@ -883,6 +891,13 @@ function updateBoardActions() {
 }
 
 els.boardColumns.addEventListener('click', async (e) => {
+  const dev = e.target.closest('[data-develop]');
+  if (dev) {
+    const card = dev.closest('.board-card');
+    const item = boardItems.find((it) => it.id === card.dataset.id);
+    if (item) developItem(item);
+    return;
+  }
   const del = e.target.closest('[data-del]');
   if (del) {
     const card = del.closest('.board-card');
@@ -1060,6 +1075,56 @@ els.boardColumns.addEventListener('drop', async (e) => {
 
 els.viewChats.addEventListener('click', () => switchView('chats'));
 els.viewBoard.addEventListener('click', () => switchView('board'));
+
+// ---------- Develop idea ----------
+let developTarget = null;
+
+function renderDevelopment(d) {
+  const section = (title, body) =>
+    body ? `<section class="dev-section"><h4>${title}</h4>${body}</section>` : '';
+  const list = (arr, ordered = false) => {
+    if (!arr || !arr.length) return '';
+    const items = arr.map((x) => `<li>${esc(x)}</li>`).join('');
+    return ordered ? `<ol>${items}</ol>` : `<ul>${items}</ul>`;
+  };
+  els.developBody.innerHTML = `
+    ${d.name ? `<h3 class="dev-name">${esc(d.name)}</h3>` : ''}
+    ${d.pitch ? `<p class="dev-pitch">${esc(d.pitch)}</p>` : ''}
+    ${section('Audience', d.audience ? `<p>${esc(d.audience)}</p>` : '')}
+    ${section('Strengths', list(d.strengths))}
+    ${section('Critique', list(d.critique))}
+    ${section('First steps', list(d.firstSteps, true))}
+    ${section('Risks', list(d.risks))}
+    ${d.verdict ? `<p class="dev-verdict">${esc(d.verdict)}</p>` : ''}
+  `;
+}
+
+async function developItem(item, force = false) {
+  developTarget = item;
+  els.developTitle.textContent = item.idea.title;
+  if (!els.developDialog.open) els.developDialog.showModal();
+  if (item.development && !force) {
+    renderDevelopment(item.development);
+    return;
+  }
+  els.developBody.innerHTML = '<p class="empty-state">Developing…</p>';
+  els.developRedo.disabled = true;
+  const res = await window.api.develop({ idea: item.idea, flavor: 'any' });
+  els.developRedo.disabled = false;
+  if (!res.ok) {
+    els.developBody.innerHTML = `<p class="error">${esc(res.error)}</p>`;
+    return;
+  }
+  item.development = res.development;
+  await window.api.board.update({ id: item.id, patch: { development: res.development } });
+  renderDevelopment(res.development);
+}
+
+els.developRedo.addEventListener('click', () => {
+  if (developTarget) developItem(developTarget, true);
+});
+
+els.developClose.addEventListener('click', () => els.developDialog.close());
 
 // ---------- Init ----------
 document.addEventListener('keydown', (e) => {

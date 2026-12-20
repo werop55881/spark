@@ -330,6 +330,81 @@ body.light {
   line-height: 1.5;
 }
 
+/* ---------- Develop idea ---------- */
+.develop {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.develop-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.develop-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.develop-body {
+  max-height: 60vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dev-name {
+  margin: 0;
+  font-size: 20px;
+  color: var(--accent-2);
+}
+
+.dev-pitch {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.dev-section h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+}
+
+.dev-section p,
+.dev-section ul,
+.dev-section ol {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.dev-section ul,
+.dev-section ol {
+  padding-left: 20px;
+}
+
+.dev-verdict {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--panel-2);
+  border-radius: 8px;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--text);
+}
+
 .board-card.dragging {
   opacity: 0.4;
 }
@@ -339,6 +414,12 @@ body.light {
   align-items: flex-start;
   justify-content: space-between;
   gap: 6px;
+}
+
+.board-card-tools {
+  display: flex;
+  gap: 0;
+  flex-shrink: 0;
 }
 
 .board-card-head h4 {
