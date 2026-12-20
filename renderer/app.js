@@ -167,6 +167,24 @@ els.themeBtn.addEventListener('click', async () => {
 
 els.creativity.addEventListener('input', syncCreativity);
 
+// Fill in the matching provider URL when a recognizable key is pasted and the
+// Base URL is still empty or on a different provider's default.
+els.cfgKey.addEventListener('input', () => {
+  const key = els.cfgKey.value.trim();
+  const base = els.cfgBase.value.trim();
+  const onOpenAI = !base || /^https?:\/\/api\.openai\.com/.test(base);
+  const onGroq = /^https?:\/\/api\.groq\.com/.test(base);
+  if (key.startsWith('gsk_') && onOpenAI) {
+    els.cfgBase.value = 'https://api.groq.com/openai/v1';
+    if (!els.cfgModel.value || els.cfgModel.value === 'gpt-4o-mini') {
+      els.cfgModel.value = 'llama-3.3-70b-versatile';
+    }
+  } else if (key.startsWith('sk-') && !key.startsWith('sk-ant') && onGroq) {
+    els.cfgBase.value = 'https://api.openai.com/v1';
+    if (els.cfgModel.value === 'llama-3.3-70b-versatile') els.cfgModel.value = 'gpt-4o-mini';
+  }
+});
+
 els.testConn.addEventListener('click', async () => {
   els.connStatus.textContent = 'Testing…';
   els.connStatus.className = 'conn-status';

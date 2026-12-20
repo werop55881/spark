@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-19
+
+### Fixed
+- Test connection with a Groq key no longer fails with a bare "HTTP 401 from /models":
+  the settings now auto-fill the matching Base URL (and model) when a `gsk_` key is
+  pasted, and the error message shows the URL that was called plus the provider's
+  own error text.
+
 ## [1.3.0] - 2026-12-19
 
 ### Added

@@ -87,13 +87,26 @@ ipcMain.handle('config:set', (_e, cfg) => {
 ipcMain.handle('config:test', async () => {
   const cfg = store.readConfig();
   if (!cfg.apiKey) return { ok: false, error: 'No API key set.' };
+  const url = `${String(cfg.baseUrl).replace(/\/+$/, '')}/models`;
   try {
-    const url = `${String(cfg.baseUrl).replace(/\/+$/, '')}/models`;
     const res = await fetch(url, { headers: { Authorization: `Bearer ${cfg.apiKey}` } });
-    if (!res.ok) return { ok: false, error: `HTTP ${res.status} from /models` };
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      let detail = '';
+      try {
+        detail = JSON.parse(body)?.error?.message || '';
+      } catch {
+        detail = body.slice(0, 200);
+      }
+      const hint =
+        res.status === 401 || res.status === 403
+          ? ' - check that the API key belongs to the provider in Base URL.'
+          : '';
+      return { ok: false, error: `HTTP ${res.status} from ${url}${detail ? ` (${detail})` : ''}${hint}` };
+    }
     return { ok: true, message: 'Connection OK' };
   } catch (err) {
-    return { ok: false, error: err.message };
+    return { ok: false, error: `${err.message} (${url})` };
   }
 });
 ipcMain.handle('app:version', () => app.getVersion());
