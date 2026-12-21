@@ -22,7 +22,9 @@ const {
 } = require(path.join(ROOT, 'lib', 'llm.js'));
 const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
 const { mergeEntities } = require(path.join(ROOT, 'lib', 'cloud.js'));
-const { selectFeedback, formatPreferences } = require(path.join(ROOT, 'lib', 'feedback.js'));
+const { selectFeedback, formatPreferences, selectCommunity, formatCommunity } = require(
+  path.join(ROOT, 'lib', 'feedback.js')
+);
 
 const IDEAS = [
   {
@@ -268,6 +270,21 @@ async function main() {
   assert.ok(prefs.includes('Disliked'));
   assert.strictEqual(formatPreferences([], []), '');
   console.log('ok - feedback preferences');
+
+  // 3i. Community feedback (opt-in)
+  const communityRows = [
+    { flavor: 'game', rating: 'like', idea: { title: 'Popular game', pitch: 'p' } },
+    { flavor: 'game', rating: 'dislike', idea: { title: 'Unpopular game', pitch: 'q' } },
+    { flavor: 'story', rating: 'like', idea: { title: 'Story hit', pitch: 's' } }
+  ];
+  const community = selectCommunity(communityRows, { flavor: 'game' });
+  assert.strictEqual(community.likes[0].idea.title, 'Popular game');
+  assert.strictEqual(community.dislikes[0].idea.title, 'Unpopular game');
+  assert.ok(formatCommunity(community.likes, community.dislikes).includes('Community signals'));
+  // falls back to all flavors when the flavor has no rows
+  const fallback = selectCommunity(communityRows, { flavor: 'name' });
+  assert.strictEqual(fallback.likes[0].idea.title, 'Popular game');
+  console.log('ok - community feedback');
 
   // 4. Store round-trip + migration
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-store-'));

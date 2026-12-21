@@ -19,6 +19,7 @@ document.addEventListener('keydown', (e) => {
   if (!window.api.openDataFolder) {
     els.openData.hidden = true;
     els.cloudSection.hidden = true;
+    els.cfgCommunity.closest('.check').hidden = true;
   }
   await refreshHistory();
   setupContextMenus();

@@ -11,7 +11,7 @@ and the same UI runs as a website.
 - Remix two ideas, run a knockout tournament, or develop an idea into a full plan
 - Build a small working HTML prototype of an idea and preview it safely
 - Multiple provider profiles with API keys encrypted by the OS
-- Likes and dislikes that steer future ideas
+- Likes and dislikes that steer future ideas (personal first, opt-in community hints second)
 - Chats sidebar with favorites, smart titles, undo, inline editing and search
 - Export as Markdown / JSON / HTML; back up or import all data
 - Light and dark themes, a resizable sidebar and right-click menus

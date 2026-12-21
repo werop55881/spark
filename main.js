@@ -16,8 +16,17 @@ const {
   friendlyError
 } = require('./lib/llm');
 const { createStore } = require('./lib/store');
-const { mergeEntities, signIn, signUp, refreshSession, pullRows, pushRows } = require('./lib/cloud');
-const { selectFeedback, formatPreferences } = require('./lib/feedback');
+const {
+  mergeEntities,
+  signIn,
+  signUp,
+  refreshSession,
+  pullRows,
+  pushRows,
+  pullFeedback,
+  pushFeedback
+} = require('./lib/cloud');
+const { selectFeedback, formatPreferences, selectCommunity, formatCommunity } = require('./lib/feedback');
 
 const store = createStore(app.getPath('userData'));
 
@@ -139,6 +148,39 @@ function feedbackPreferences({ chatId, flavor, topic }) {
   return formatPreferences(likes, dislikes);
 }
 
+// Opt-in: community signals, cached per flavor for 10 minutes.
+const communityCache = new Map();
+
+async function communityPreferences({ flavor }) {
+  const cfg = store.readConfig();
+  if (!cfg.communityFeedback) return '';
+  const { url, anonKey } = cloudConfig();
+  if (!url || !anonKey) return '';
+  const session = await cloudSession();
+  if (!session) return '';
+
+  const cacheKey = flavor || 'any';
+  const cached = communityCache.get(cacheKey);
+  let rows = cached && Date.now() - cached.at < 10 * 60 * 1000 ? cached.rows : null;
+  if (!rows) {
+    try {
+      rows = await pullFeedback({ url, anonKey, accessToken: session.accessToken, flavor });
+      communityCache.set(cacheKey, { rows, at: Date.now() });
+    } catch {
+      return '';
+    }
+  }
+  const picked = selectCommunity(rows, { flavor });
+  return formatCommunity(picked.likes, picked.dislikes);
+}
+
+// Personal taste always comes first; community is only a secondary hint.
+async function promptPreferences({ chatId, flavor, topic }) {
+  const personal = feedbackPreferences({ chatId, flavor, topic });
+  const community = await communityPreferences({ flavor });
+  return [personal, community].filter(Boolean).join('\n\n');
+}
+
 async function streamAssistant(cfg, messages, controls, onIdea) {
   const streamed = [];
   const onDelta = makeLineParser((idea) => {
@@ -191,7 +233,7 @@ async function sendMessage({ chatId, text, controls = {} }, onIdea) {
   const messages = buildChatMessages([...chat.messages, userMsg], {
     flavor: controls.flavor,
     extra: controls.customPrompt,
-    preferences: feedbackPreferences({ chatId: chat.id, flavor: controls.flavor, topic: chat.title })
+    preferences: await promptPreferences({ chatId: chat.id, flavor: controls.flavor, topic: chat.title })
   });
   const ideas = await streamAssistant(cfg, messages, controls, onIdea);
 
@@ -262,7 +304,7 @@ async function regenerateChat({ chatId, controls = {} }, onIdea) {
   const messages = buildChatMessages(chat.messages, {
     flavor: controls.flavor,
     extra: controls.customPrompt,
-    preferences: feedbackPreferences({ chatId: chat.id, flavor: controls.flavor, topic: chat.title })
+    preferences: await promptPreferences({ chatId: chat.id, flavor: controls.flavor, topic: chat.title })
   });
   const ideas = await streamAssistant(cfg, messages, controls, onIdea);
   chat.messages.push({
@@ -587,7 +629,7 @@ ipcMain.handle('board:restore', (_e, item) => {
 // ---------- IPC: feedback (likes / dislikes) ----------
 ipcMain.handle(
   'feedback:rate',
-  (_e, { idea, rating, chatId, messageIndex, ideaIndex, flavor, topic } = {}) => {
+  async (_e, { idea, rating, chatId, messageIndex, ideaIndex, flavor, topic } = {}) => {
     if (!idea?.title || !chatId) return { ok: false, error: 'Missing idea.' };
     const entries = store.readFeedback();
     const rest = entries.filter(
@@ -609,7 +651,28 @@ ipcMain.handle(
       rest.unshift(saved);
     }
     store.writeFeedback(rest);
-    return { ok: true, rating: saved?.rating || null };
+
+    // Opt-in: share the rating anonymously with the community table.
+    let shared = false;
+    if (saved && store.readConfig().communityFeedback) {
+      const { url, anonKey } = cloudConfig();
+      const session = url && anonKey ? await cloudSession() : null;
+      if (session) {
+        try {
+          await pushFeedback({
+            url,
+            anonKey,
+            accessToken: session.accessToken,
+            userId: session.userId,
+            row: saved
+          });
+          shared = true;
+        } catch {
+          // sharing is best effort
+        }
+      }
+    }
+    return { ok: true, rating: saved?.rating || null, shared };
   }
 );
 ipcMain.handle('feedback:list', () =>

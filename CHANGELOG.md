@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-20
+
+_Community signals, on your terms._
+
+### Added
+- Opt-in community feedback (off by default): when enabled and signed in, your
+  ratings are shared anonymously and community hints are added to the prompt.
+- Personal preferences always come first - community signals are a clearly
+  labeled secondary hint.
+- `supabase/community.sql` for the shared table (idea text, rating and flavor
+  only - never your prompts or topics).
+
 ## [4.1.0] - 2026-12-20
 
 _Spark learns your taste._

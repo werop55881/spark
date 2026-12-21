@@ -40,6 +40,7 @@ const els = {
   cfgFlavor: $('#cfg-flavor'),
   cfgTone: $('#cfg-tone'),
   cfgStreaming: $('#cfg-streaming'),
+  cfgCommunity: $('#cfg-community'),
   cfgHistoryLimit: $('#cfg-history-limit'),
   cfgPrompt: $('#cfg-prompt'),
   openData: $('#open-data'),

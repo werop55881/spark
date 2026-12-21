@@ -37,6 +37,7 @@ function fillSettingsForm() {
   els.cfgFlavor.value = config.defaults?.flavor || 'any';
   els.cfgTone.value = config.defaults?.tone || '';
   els.cfgStreaming.checked = config.streaming !== false;
+  els.cfgCommunity.checked = config.communityFeedback === true;
   els.cfgHistoryLimit.value = config.historyLimit || 200;
   els.cfgPrompt.value = config.customPrompt || '';
 }
@@ -57,6 +58,7 @@ els.saveSettings.addEventListener('click', async (e) => {
       tone: els.cfgTone.value
     },
     streaming: els.cfgStreaming.checked,
+    communityFeedback: els.cfgCommunity.checked,
     historyLimit: Math.min(Math.max(Number(els.cfgHistoryLimit.value) || 200, 10), 1000),
     customPrompt: els.cfgPrompt.value.trim().slice(0, 4000)
   };

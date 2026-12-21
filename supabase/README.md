@@ -22,3 +22,5 @@ Notes:
   with tombstones so deletions propagate instead of resurrecting.
 - The anon key is public by design; row-level security keeps each user's rows
   private.
+- To enable the opt-in community feedback, also run
+  [`community.sql`](community.sql) and turn on the toggle in Settings.
