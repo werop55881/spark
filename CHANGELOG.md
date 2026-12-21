@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [5.1.1] - 2026-12-21
+
+_Leaner under the hood - same features._
+
+### Changed
+- `main.js` split into services under `main/services/`: providers, generation,
+  chats/board, cloud/data and menus (main.js is now window + lifecycle wiring).
+- Added `npm run pack` for quick unpacked builds, and tightened ESLint for the
+  multi-file renderer scripts.
+- Architecture docs updated.
+
 ## [5.1.0] - 2026-12-21
 
 _Share what you make, and shape prototypes on the spot._

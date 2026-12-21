@@ -16,10 +16,13 @@ module.exports = [
   },
   {
     files: ['renderer/**/*.js', 'preload.js'],
+    languageOptions: {
+      sourceType: 'script'
+    },
     rules: {
       // Renderer scripts share one global scope across files (classic scripts),
-      // so "unused here" often just means "used in another file".
-      'no-unused-vars': 'off'
+      // so only unused locals are meaningful - globals may be used elsewhere.
+      'no-unused-vars': ['warn', { vars: 'local', args: 'after-used', caughtErrors: 'none' }]
     }
   }
 ];

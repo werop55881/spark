@@ -20,7 +20,8 @@ implementation backed by `fetch` and `localStorage`.
 
 | Process | File | Role |
 | ------- | ---- | ---- |
-| Main | `main.js` | Window, config/history/board/state storage, LLM calls, native menus, dialogs |
+| Main | `main.js` | Window, lifecycle and service wiring |
+| Main services | `main/services/*.js` | `providers` (keys + config IPC), `generation` (all LLM features), `chats` (chats, board, state), `cloud` (sync + data tools), `menus` (right-click menus). Each factory registers its own IPC handlers |
 | Preload | `preload.js` | `contextBridge` - exposes `window.api` (context isolation on, no Node in the page) |
 | Renderer | `renderer/*.js` | The UI. Classic scripts sharing one global scope |
 | Web server | `web/server.js` | Serves `renderer/` as static files and proxies generation via `/api/*` (per-user provider credentials supported) |
@@ -36,8 +37,9 @@ order from `renderer/index.html`:
 4. `providers.js` - the Providers tab (API profiles, connection test)
 5. `chat.js` - idea cards, sending, streaming, sidebar, export
 6. `board.js` - board columns, drag-and-drop, remix, tournament
-7. `dialogs.js` - develop and prototype dialogs
-8. `init.js` - keyboard shortcuts and startup
+7. `dialogs.js` - develop, storyboard and prototype dialogs
+8. `share.js` - standalone HTML export and share links
+9. `init.js` - keyboard shortcuts and startup
 
 Functions may be used across files even when declared in another one; `init.js`
 runs last, after every listener is registered.

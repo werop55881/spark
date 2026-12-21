@@ -1,6 +1,6 @@
 {
   "name": "spark",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "description": "LLM-powered idea generator for desktop and web",
   "private": true,
   "main": "main.js",
@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "icon": "node scripts/make-icon.js",
+    "pack": "electron-builder --win --dir",
     "dist": "electron-builder --win && node scripts/archive-release.js"
   },
   "author": "werop",
@@ -41,6 +42,7 @@
     },
     "files": [
       "main.js",
+      "main/**/*",
       "preload.js",
       "lib/**/*",
       "renderer/**/*",
