@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [4.3.1] - 2026-12-20
+
+### Fixed
+- The `dist` script forced the portable target, so the NSIS installer and the
+  `latest.yml` update metadata were never built. Auto-update now has artifacts.
+
 ## [4.3.0] - 2026-12-20
 
 _It updates itself._
