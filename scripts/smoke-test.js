@@ -21,6 +21,7 @@ const {
   friendlyError
 } = require(path.join(ROOT, 'lib', 'llm.js'));
 const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
+const { mergeEntities } = require(path.join(ROOT, 'lib', 'cloud.js'));
 
 const IDEAS = [
   {
@@ -174,6 +175,62 @@ async function main() {
     friendlyError(new Error('fetch failed'), { baseUrl: 'http://localhost:9/v1' }).includes('Could not reach')
   );
   console.log('ok - friendly errors');
+
+  // 3g. Cloud merge
+  const local = (id, updatedAt) => ({ id, updatedAt, title: id });
+  const remote = (id, updated_at, deleted = false) => ({
+    id,
+    updated_at,
+    deleted,
+    data: deleted ? null : { id, updatedAt: updated_at, title: id }
+  });
+
+  // local newer -> kept + pushed
+  let mr = mergeEntities({ localList: [local('a', 10)], remoteRows: [remote('a', 5)], type: 'chat' });
+  assert.strictEqual(mr.merged.length, 1);
+  assert.strictEqual(mr.toPush.length, 1);
+  assert.strictEqual(mr.toPush[0].deleted, false);
+
+  // remote newer -> adopted, not pushed
+  mr = mergeEntities({ localList: [local('a', 5)], remoteRows: [remote('a', 10)], type: 'chat' });
+  assert.strictEqual(mr.merged[0].updatedAt, 10);
+  assert.strictEqual(mr.toPush.length, 0);
+
+  // remote deletion newer -> dropped locally, tombstone kept
+  mr = mergeEntities({ localList: [local('a', 5)], remoteRows: [remote('a', 10, true)], type: 'chat' });
+  assert.strictEqual(mr.merged.length, 0);
+  assert.strictEqual(mr.tombstones.length, 1);
+
+  // local tombstone newer -> deletion pushed
+  mr = mergeEntities({
+    localList: [],
+    remoteRows: [remote('a', 5)],
+    tombstones: [{ type: 'chat', id: 'a', deletedAt: 10 }],
+    type: 'chat'
+  });
+  assert.strictEqual(mr.merged.length, 0);
+  assert.strictEqual(mr.toPush[0].deleted, true);
+
+  // local resurrection: entity newer than a remote deletion
+  mr = mergeEntities({
+    localList: [local('a', 12)],
+    remoteRows: [remote('a', 10, true)],
+    tombstones: [{ type: 'chat', id: 'a', deletedAt: 8 }],
+    type: 'chat'
+  });
+  assert.strictEqual(mr.merged.length, 1);
+  assert.ok(mr.toPush.some((p) => p.deleted === false));
+  assert.strictEqual(mr.tombstones.length, 0);
+
+  // other types' tombstones pass through untouched
+  mr = mergeEntities({
+    localList: [],
+    remoteRows: [],
+    tombstones: [{ type: 'board', id: 'x', deletedAt: 1 }],
+    type: 'chat'
+  });
+  assert.strictEqual(mr.tombstones[0].id, 'x');
+  console.log('ok - cloud merge');
 
   // 4. Store round-trip + migration
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-store-'));

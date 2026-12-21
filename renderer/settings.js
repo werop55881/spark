@@ -41,8 +41,9 @@ function fillSettingsForm() {
   els.cfgPrompt.value = config.customPrompt || '';
 }
 
-els.settingsBtn.addEventListener('click', () => {
+els.settingsBtn.addEventListener('click', async () => {
   fillSettingsForm();
+  await fillCloudStatus();
   els.settingsDialog.showModal();
 });
 
@@ -109,4 +110,91 @@ els.clearData.addEventListener('click', async () => {
   activeChat = null;
   renderHistory();
   renderChat(null);
+});
+
+// ---------- Cloud sync ----------
+function setCloudStatus(msg, kind = '') {
+  els.cloudStatus.textContent = msg;
+  els.cloudStatus.className = `conn-status ${kind}`;
+}
+
+async function fillCloudStatus() {
+  if (!window.api.cloudStatus) return;
+  const status = await window.api.cloudStatus();
+  els.cfgCloudUrl.value = status.url || '';
+  els.cfgCloudKey.value = status.anonKey || '';
+  if (status.signedIn) {
+    els.cfgCloudEmail.value = status.email || '';
+    const last = status.lastSync ? ` · last sync ${shortDate(status.lastSync)}` : '';
+    setCloudStatus(`Signed in as ${status.email || 'user'}${last}`, 'ok');
+  } else if (status.configured) {
+    setCloudStatus('Configured - sign in to sync');
+  } else {
+    setCloudStatus('');
+  }
+}
+
+async function saveCloudFields() {
+  await window.api.setCloudConfig({
+    url: els.cfgCloudUrl.value.trim(),
+    anonKey: els.cfgCloudKey.value.trim()
+  });
+}
+
+async function afterCloudChange() {
+  await refreshHistory();
+  if (currentView === 'board') await loadBoard();
+  if (activeChat) {
+    const chat = chats.find((c) => c.id === activeChat.id);
+    if (chat) loadChat(chat);
+    else renderChat(null);
+  }
+}
+
+els.cloudSignin.addEventListener('click', async () => {
+  await saveCloudFields();
+  setCloudStatus('Signing in…');
+  const res = await window.api.cloudSignIn({
+    email: els.cfgCloudEmail.value.trim(),
+    password: els.cfgCloudPass.value
+  });
+  if (res.ok) {
+    els.cfgCloudPass.value = '';
+    setCloudStatus(`Signed in as ${res.email}`, 'ok');
+    toast('Signed in to cloud sync');
+  } else {
+    setCloudStatus(res.error, 'bad');
+  }
+});
+
+els.cloudSignup.addEventListener('click', async () => {
+  await saveCloudFields();
+  setCloudStatus('Creating account…');
+  const res = await window.api.cloudSignUp({
+    email: els.cfgCloudEmail.value.trim(),
+    password: els.cfgCloudPass.value
+  });
+  if (res.ok) {
+    els.cfgCloudPass.value = '';
+    setCloudStatus(res.message || `Signed in as ${res.email}`, 'ok');
+  } else {
+    setCloudStatus(res.error, 'bad');
+  }
+});
+
+els.cloudSync.addEventListener('click', async () => {
+  await saveCloudFields();
+  setCloudStatus('Syncing…');
+  const res = await window.api.cloudSync();
+  if (res.ok) {
+    setCloudStatus(`Synced - ${res.pushed} change${res.pushed === 1 ? '' : 's'} pushed`, 'ok');
+    await afterCloudChange();
+  } else {
+    setCloudStatus(res.error, 'bad');
+  }
+});
+
+els.cloudSignout.addEventListener('click', async () => {
+  await window.api.cloudSignOut();
+  setCloudStatus('Signed out');
 });

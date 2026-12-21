@@ -16,6 +16,7 @@ const {
   friendlyError
 } = require('./lib/llm');
 const { createStore } = require('./lib/store');
+const { mergeEntities, signIn, signUp, refreshSession, pullRows, pushRows } = require('./lib/cloud');
 
 const store = createStore(app.getPath('userData'));
 
@@ -456,6 +457,7 @@ ipcMain.handle('ideas:prototype', async (_e, { idea, development } = {}) => {
 ipcMain.handle('history:list', () => store.readHistory());
 ipcMain.handle('history:delete', (_e, id) => {
   store.writeHistory(store.readHistory().filter((h) => h.id !== id));
+  addTombstone('chat', id);
   return true;
 });
 ipcMain.handle('history:restore', (_e, entry) => {
@@ -465,9 +467,11 @@ ipcMain.handle('history:restore', (_e, entry) => {
     chats.unshift(entry);
     store.writeHistory(chats, store.readConfig().historyLimit);
   }
+  clearTombstone('chat', entry.id);
   return true;
 });
 ipcMain.handle('history:clear', () => {
+  for (const chat of store.readHistory()) addTombstone('chat', chat.id);
   store.writeHistory([]);
   return true;
 });
@@ -555,6 +559,7 @@ ipcMain.handle('board:update', (_e, { id, patch } = {}) => {
 });
 ipcMain.handle('board:delete', (_e, id) => {
   store.writeBoard(store.readBoard().filter((it) => it.id !== id));
+  addTombstone('board', id);
   return true;
 });
 ipcMain.handle('board:restore', (_e, item) => {
@@ -564,6 +569,7 @@ ipcMain.handle('board:restore', (_e, item) => {
     items.unshift(item);
     store.writeBoard(items);
   }
+  clearTombstone('board', item.id);
   return true;
 });
 
@@ -625,6 +631,143 @@ ipcMain.handle('data:import', async () => {
   }
 });
 
+// ---------- Cloud sync (Supabase) ----------
+function cloudConfig() {
+  const cfg = store.readConfig();
+  return { url: cfg.cloud?.url || '', anonKey: cfg.cloud?.anonKey || '' };
+}
+
+function addTombstone(type, id) {
+  const state = store.readState();
+  const tombstones = (state.tombstones || []).filter((t) => !(t.type === type && t.id === id));
+  tombstones.push({ type, id, deletedAt: Date.now() });
+  store.writeState({ ...state, tombstones });
+}
+
+function clearTombstone(type, id) {
+  const state = store.readState();
+  store.writeState({
+    ...state,
+    tombstones: (state.tombstones || []).filter((t) => !(t.type === type && t.id === id))
+  });
+}
+
+async function cloudSession() {
+  const state = store.readState();
+  let session = state.cloudSession;
+  if (!session?.refreshToken) return null;
+  if (!session.accessToken || Date.now() > (session.expiresAt || 0) - 60000) {
+    const { url, anonKey } = cloudConfig();
+    try {
+      session = await refreshSession({ url, anonKey, refreshToken: session.refreshToken });
+      store.writeState({ ...store.readState(), cloudSession: session });
+    } catch {
+      return null;
+    }
+  }
+  return session;
+}
+
+async function runCloudSync() {
+  const { url, anonKey } = cloudConfig();
+  if (!url || !anonKey)
+    return { ok: false, error: 'Cloud sync is not set up - add your Supabase URL and key in Settings.' };
+  const session = await cloudSession();
+  if (!session) return { ok: false, error: 'Sign in to cloud sync first.' };
+  const opts = { url, anonKey, accessToken: session.accessToken, userId: session.userId };
+
+  try {
+    const [remoteChats, remoteBoard] = await Promise.all([
+      pullRows({ ...opts, table: 'chats' }),
+      pullRows({ ...opts, table: 'board_items' })
+    ]);
+    const tombstones = store.readState().tombstones || [];
+    const mergedChats = mergeEntities({
+      localList: store.readHistory(),
+      remoteRows: remoteChats,
+      tombstones,
+      type: 'chat'
+    });
+    const mergedBoard = mergeEntities({
+      localList: store.readBoard(),
+      remoteRows: remoteBoard,
+      tombstones,
+      type: 'board'
+    });
+
+    store.writeHistory(mergedChats.merged, store.readConfig().historyLimit);
+    store.writeBoard(mergedBoard.merged);
+    await pushRows({ ...opts, table: 'chats', rows: mergedChats.toPush });
+    await pushRows({ ...opts, table: 'board_items', rows: mergedBoard.toPush });
+
+    store.writeState({
+      ...store.readState(),
+      tombstones: [
+        ...mergedChats.tombstones.filter((t) => t.type === 'chat'),
+        ...mergedBoard.tombstones.filter((t) => t.type === 'board')
+      ],
+      lastCloudSync: Date.now()
+    });
+    return { ok: true, pushed: mergedChats.toPush.length + mergedBoard.toPush.length };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+ipcMain.handle('cloud:status', async () => {
+  const { url, anonKey } = cloudConfig();
+  const session = await cloudSession();
+  return {
+    configured: Boolean(url && anonKey),
+    signedIn: Boolean(session),
+    email: session?.email || '',
+    url,
+    anonKey,
+    lastSync: store.readState().lastCloudSync || 0
+  };
+});
+
+ipcMain.handle('cloud:config', (_e, { url, anonKey } = {}) => {
+  const cfg = store.readConfig();
+  cfg.cloud = { url: String(url || '').trim(), anonKey: String(anonKey || '').trim() };
+  store.writeConfig(cfg);
+  return { ok: true };
+});
+
+ipcMain.handle('cloud:sign-in', async (_e, { email, password } = {}) => {
+  const { url, anonKey } = cloudConfig();
+  if (!url || !anonKey) return { ok: false, error: 'Set the Supabase URL and key first.' };
+  try {
+    const session = await signIn({ url, anonKey, email, password });
+    store.writeState({ ...store.readState(), cloudSession: session });
+    return { ok: true, email: session.email };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle('cloud:sign-up', async (_e, { email, password } = {}) => {
+  const { url, anonKey } = cloudConfig();
+  if (!url || !anonKey) return { ok: false, error: 'Set the Supabase URL and key first.' };
+  try {
+    const result = await signUp({ url, anonKey, email, password });
+    if (result.needsConfirmation) return { ok: true, message: result.message };
+    store.writeState({ ...store.readState(), cloudSession: result.session });
+    return { ok: true, email: result.session.email };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle('cloud:sign-out', () => {
+  const state = store.readState();
+  delete state.cloudSession;
+  store.writeState(state);
+  return { ok: true };
+});
+
+ipcMain.handle('cloud:sync', () => runCloudSync());
+
 // ---------- IPC: export / links ----------
 ipcMain.handle('export:save', async (_e, { format, content, suggestedName }) => {
   const filters =
@@ -684,6 +827,11 @@ ipcMain.handle('menu:show', (event, payload = {}) => {
 app.whenReady().then(async () => {
   await protectStoredKeys();
   createWindow();
+  // Background sync every few minutes when signed in.
+  if (store.readState().cloudSession) {
+    runCloudSync().catch(() => {});
+    setInterval(() => runCloudSync().catch(() => {}), 5 * 60 * 1000);
+  }
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });

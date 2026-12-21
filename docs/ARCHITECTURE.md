@@ -48,6 +48,8 @@ runs last, after every listener is registered.
   `callLLM`, idea/development/prototype parsers. Used by both `main.js` and
   `web/server.js`.
 - `lib/store.js` - JSON persistence (config, chats, board, UI state).
+- `lib/cloud.js` - Supabase REST client (auth, pull/push) and the pure merge
+  logic used by cloud sync. Schema + setup: `supabase/`.
 
 ## Data files (desktop)
 
@@ -58,7 +60,7 @@ Stored in Electron's `userData` folder (`%APPDATA%\Spark` on Windows):
 | `config.json` | Provider profiles (API keys OS-encrypted), defaults, streaming, history limit, theme, house style |
 | `history.json` | Chat threads (`messages` with ideas) |
 | `board.json` | Pinned ideas with status, notes, tags, development, prototype |
-| `state.json` | Window bounds, sidebar width, last opened chat |
+| `state.json` | Window bounds, sidebar width, last opened chat, cloud session, tombstones |
 
 Web builds keep chats, board and settings in `localStorage`.
 
@@ -71,7 +73,8 @@ Web builds keep chats, board and settings in `localStorage`.
 | `history:*` | invoke | List / delete / clear / rename chats, toggle favorites |
 | `board:*` | invoke | List / add / update / delete board items |
 | `config:*` | invoke | Get / set / test provider settings |
-| `state:*` | invoke | Window bounds and last chat |
+| `state:*` | invoke | Window bounds, sidebar width and last chat |
+| `cloud:*` | invoke | Supabase config, sign in/up/out, sync |
 | `export:save` | invoke | Native save dialog and file write |
 | `menu:show` / `menu:action` | invoke / event | Native context menus |
 | `ideas:idea` | event | One streamed idea |

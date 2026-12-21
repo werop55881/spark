@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [4.0.0] "Draco" - 2026-12-20
+
+_Your ideas, on every device._
+
+### Added
+- Cloud sync through your own Supabase project: chats and board sync between
+  devices with a per-entity merge (last write wins by `updatedAt`) and
+  tombstones so deletions propagate instead of resurrecting.
+- Cloud section in Settings: project URL + anon key, email/password sign-in and
+  sign-up, "Sync now", and background sync every 5 minutes.
+- `supabase/schema.sql` and a setup guide.
+- API keys are never synced - each device keeps its own, encrypted.
+
 ## [3.5.5] - 2026-12-20
 
 ### Fixed

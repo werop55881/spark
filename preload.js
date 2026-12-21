@@ -26,6 +26,12 @@ contextBridge.exposeInMainWorld('api', {
   getState: () => ipcRenderer.invoke('state:get'),
   setState: (patch) => ipcRenderer.invoke('state:set', patch),
   setLastChat: (id) => ipcRenderer.invoke('state:set-last-chat', id),
+  cloudStatus: () => ipcRenderer.invoke('cloud:status'),
+  setCloudConfig: (payload) => ipcRenderer.invoke('cloud:config', payload),
+  cloudSignIn: (payload) => ipcRenderer.invoke('cloud:sign-in', payload),
+  cloudSignUp: (payload) => ipcRenderer.invoke('cloud:sign-up', payload),
+  cloudSignOut: () => ipcRenderer.invoke('cloud:sign-out'),
+  cloudSync: () => ipcRenderer.invoke('cloud:sync'),
   board: {
     list: () => ipcRenderer.invoke('board:list'),
     add: (payload) => ipcRenderer.invoke('board:add', payload),

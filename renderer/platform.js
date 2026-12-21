@@ -308,6 +308,20 @@
       }
       return { ...ui, lastChatId: localStorage.getItem(lastChatKey) || '' };
     },
+    cloudStatus: async () => ({
+      configured: false,
+      signedIn: false,
+      desktopOnly: true,
+      lastSync: 0,
+      url: '',
+      anonKey: '',
+      email: ''
+    }),
+    setCloudConfig: async () => ({ ok: false, error: 'Cloud sync is desktop-only for now.' }),
+    cloudSignIn: async () => ({ ok: false, error: 'Cloud sync is desktop-only for now.' }),
+    cloudSignUp: async () => ({ ok: false, error: 'Cloud sync is desktop-only for now.' }),
+    cloudSignOut: async () => ({ ok: false, error: 'Cloud sync is desktop-only for now.' }),
+    cloudSync: async () => ({ ok: false, error: 'Cloud sync is desktop-only for now.' }),
     setState: async (patch) => {
       let ui = {};
       try {

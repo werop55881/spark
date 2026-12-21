@@ -287,6 +287,41 @@
           <button id="clear-data" type="button" class="ghost-btn small danger">Clear history</button>
         </div>
 
+        <div id="cloud-section">
+          <h3 class="settings-sub">Cloud sync</h3>
+          <p class="hint">
+            Syncs chats and the board between devices through your own Supabase project. API keys are never
+            synced.
+          </p>
+          <div class="row">
+            <div class="control grow">
+              <label class="field-label" for="cfg-cloud-url">Supabase URL</label>
+              <input id="cfg-cloud-url" type="text" placeholder="https://xyz.supabase.co" />
+            </div>
+            <div class="control grow">
+              <label class="field-label" for="cfg-cloud-key">Anon key</label>
+              <input id="cfg-cloud-key" type="text" placeholder="eyJ…" />
+            </div>
+          </div>
+          <div class="row">
+            <div class="control grow">
+              <label class="field-label" for="cfg-cloud-email">Email</label>
+              <input id="cfg-cloud-email" type="email" placeholder="you@example.com" />
+            </div>
+            <div class="control grow">
+              <label class="field-label" for="cfg-cloud-pass">Password</label>
+              <input id="cfg-cloud-pass" type="password" autocomplete="off" />
+            </div>
+          </div>
+          <div class="row">
+            <button id="cloud-signin" type="button" class="ghost-btn small">Sign in</button>
+            <button id="cloud-signup" type="button" class="ghost-btn small">Sign up</button>
+            <button id="cloud-sync" type="button" class="ghost-btn small">Sync now</button>
+            <button id="cloud-signout" type="button" class="ghost-btn small danger">Sign out</button>
+          </div>
+          <p id="cloud-status" class="conn-status"></p>
+        </div>
+
         <div class="dialog-actions">
           <span class="spacer"></span>
           <button value="cancel" class="ghost-btn" formnovalidate>Cancel</button>

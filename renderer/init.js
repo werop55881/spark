@@ -16,7 +16,10 @@ document.addEventListener('keydown', (e) => {
   applyTheme(config.theme);
   applyDefaults();
   syncCreativity();
-  if (!window.api.openDataFolder) els.openData.hidden = true;
+  if (!window.api.openDataFolder) {
+    els.openData.hidden = true;
+    els.cloudSection.hidden = true;
+  }
   await refreshHistory();
   setupContextMenus();
 

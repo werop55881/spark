@@ -14,6 +14,7 @@ and the same UI runs as a website.
 - Chats sidebar with favorites, smart titles, undo, inline editing and search
 - Export as Markdown / JSON / HTML; back up or import all data
 - Light and dark themes, a resizable sidebar and right-click menus
+- Cloud sync across devices via your own Supabase project (optional)
 - Works with any OpenAI-compatible endpoint (OpenAI, Groq, Together, Ollama…)
 
 ## Desktop app
@@ -65,6 +66,14 @@ favorites are kept in the browser's localStorage.
 
 To deploy, run `node web/server.js` on any Node host (Render, Fly.io, Railway,
 a VPS…) and set the `SPARK_*` environment variables there.
+
+## Cloud sync (optional)
+
+Sync chats and the board between devices through your own Supabase project.
+See [`supabase/README.md`](supabase/README.md) for the 5-minute setup, then paste
+the project URL and anon key in **Settings → Cloud sync** and sign in.
+
+LLM provider keys are never synced - each device keeps its own, encrypted.
 
 ## Project layout
 
