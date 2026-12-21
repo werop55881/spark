@@ -50,6 +50,8 @@ runs last, after every listener is registered.
 - `lib/store.js` - JSON persistence (config, chats, board, UI state).
 - `lib/cloud.js` - Supabase REST client (auth, pull/push) and the pure merge
   logic used by cloud sync. Schema + setup: `supabase/`.
+- `lib/feedback.js` - selects the most relevant likes/dislikes and formats them
+  as a taste guide for the prompt.
 
 ## Data files (desktop)
 
@@ -60,6 +62,7 @@ Stored in Electron's `userData` folder (`%APPDATA%\Spark` on Windows):
 | `config.json` | Provider profiles (API keys OS-encrypted), defaults, streaming, history limit, theme, house style |
 | `history.json` | Chat threads (`messages` with ideas) |
 | `board.json` | Pinned ideas with status, notes, tags, development, prototype |
+| `feedback.json` | Like/dislike ratings with their idea, flavor and topic |
 | `state.json` | Window bounds, sidebar width, last opened chat, cloud session, tombstones |
 
 Web builds keep chats, board and settings in `localStorage`.

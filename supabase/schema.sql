@@ -26,3 +26,9 @@ create policy "own chats" on public.chats
 
 create policy "own board items" on public.board_items
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- API access for signed-in users. RLS above still limits rows to their owner;
+-- anonymous requests stay denied.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.chats to authenticated;
+grant select, insert, update, delete on public.board_items to authenticated;

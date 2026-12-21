@@ -41,7 +41,7 @@
 
   let ideaHandler = null;
 
-  async function streamIdeas(messages, controls) {
+  async function streamIdeas(messages, controls, context = {}) {
     const res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -49,7 +49,10 @@
         messages,
         flavor: controls.flavor,
         temperature: controls.temperature,
-        customPrompt: controls.customPrompt
+        customPrompt: controls.customPrompt,
+        feedback: JSON.parse(localStorage.getItem('spark.feedback') || '[]'),
+        chatId: context.chatId,
+        topic: context.topic
       })
     });
     if (!res.ok) {
@@ -134,7 +137,10 @@
           }
         : {})
     };
-    const res = await streamIdeas([...chat.messages, userMsg], controls);
+    const res = await streamIdeas([...chat.messages, userMsg], controls, {
+      chatId: chat.id,
+      topic: chat.title
+    });
     if (!res.ok) return res;
     chat.messages.push(userMsg);
     const result = saveAssistant(chat, res.ideas);
@@ -176,7 +182,7 @@
     if (!chat.messages.length || chat.messages[chat.messages.length - 1].role !== 'user') {
       return { ok: false, error: 'Nothing to regenerate.' };
     }
-    const res = await streamIdeas(chat.messages, controls);
+    const res = await streamIdeas(chat.messages, controls, { chatId: chat.id, topic: chat.title });
     if (!res.ok) return res;
     return saveAssistant(chat, res.ideas);
   }
@@ -403,6 +409,39 @@
         localStorage.setItem('spark.board', JSON.stringify(items));
         return true;
       }
+    },
+    feedback: {
+      rate: async ({ idea, rating, chatId, messageIndex, ideaIndex, flavor, topic }) => {
+        if (!idea?.title || !chatId) return { ok: false, error: 'Missing idea.' };
+        const entries = JSON.parse(localStorage.getItem('spark.feedback') || '[]').filter(
+          (f) => !(f.chatId === chatId && f.messageIndex === messageIndex && f.ideaIndex === ideaIndex)
+        );
+        const rated = rating === 'like' || rating === 'dislike';
+        if (rated) {
+          entries.unshift({
+            id: uuid(),
+            rating,
+            idea: { title: idea.title, pitch: idea.pitch || '', twist: idea.twist || '' },
+            chatId,
+            messageIndex,
+            ideaIndex,
+            flavor: flavor || 'any',
+            topic: String(topic || '').slice(0, 200),
+            createdAt: Date.now()
+          });
+        }
+        localStorage.setItem('spark.feedback', JSON.stringify(entries.slice(0, 500)));
+        return { ok: true, rating: rated ? rating : null };
+      },
+      list: async () =>
+        JSON.parse(localStorage.getItem('spark.feedback') || '[]').map(
+          ({ chatId, messageIndex, ideaIndex, rating }) => ({
+            chatId,
+            messageIndex,
+            ideaIndex,
+            rating
+          })
+        )
     },
     exportData: async () => {
       const data = {

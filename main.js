@@ -17,6 +17,7 @@ const {
 } = require('./lib/llm');
 const { createStore } = require('./lib/store');
 const { mergeEntities, signIn, signUp, refreshSession, pullRows, pushRows } = require('./lib/cloud');
+const { selectFeedback, formatPreferences } = require('./lib/feedback');
 
 const store = createStore(app.getPath('userData'));
 
@@ -130,6 +131,14 @@ function saveChat(chat) {
 }
 
 // ---------- Chat ----------
+// Learned taste from likes/dislikes, as a block for the system prompt.
+function feedbackPreferences({ chatId, flavor, topic }) {
+  const entries = store.readFeedback();
+  if (!entries.length) return '';
+  const { likes, dislikes } = selectFeedback(entries, { chatId, flavor, topic });
+  return formatPreferences(likes, dislikes);
+}
+
 async function streamAssistant(cfg, messages, controls, onIdea) {
   const streamed = [];
   const onDelta = makeLineParser((idea) => {
@@ -181,7 +190,8 @@ async function sendMessage({ chatId, text, controls = {} }, onIdea) {
   };
   const messages = buildChatMessages([...chat.messages, userMsg], {
     flavor: controls.flavor,
-    extra: controls.customPrompt
+    extra: controls.customPrompt,
+    preferences: feedbackPreferences({ chatId: chat.id, flavor: controls.flavor, topic: chat.title })
   });
   const ideas = await streamAssistant(cfg, messages, controls, onIdea);
 
@@ -251,7 +261,8 @@ async function regenerateChat({ chatId, controls = {} }, onIdea) {
   }
   const messages = buildChatMessages(chat.messages, {
     flavor: controls.flavor,
-    extra: controls.customPrompt
+    extra: controls.customPrompt,
+    preferences: feedbackPreferences({ chatId: chat.id, flavor: controls.flavor, topic: chat.title })
   });
   const ideas = await streamAssistant(cfg, messages, controls, onIdea);
   chat.messages.push({
@@ -573,6 +584,43 @@ ipcMain.handle('board:restore', (_e, item) => {
   return true;
 });
 
+// ---------- IPC: feedback (likes / dislikes) ----------
+ipcMain.handle(
+  'feedback:rate',
+  (_e, { idea, rating, chatId, messageIndex, ideaIndex, flavor, topic } = {}) => {
+    if (!idea?.title || !chatId) return { ok: false, error: 'Missing idea.' };
+    const entries = store.readFeedback();
+    const rest = entries.filter(
+      (f) => !(f.chatId === chatId && f.messageIndex === messageIndex && f.ideaIndex === ideaIndex)
+    );
+    let saved = null;
+    if (rating === 'like' || rating === 'dislike') {
+      saved = {
+        id: crypto.randomUUID(),
+        rating,
+        idea: { title: String(idea.title), pitch: String(idea.pitch || ''), twist: String(idea.twist || '') },
+        chatId,
+        messageIndex,
+        ideaIndex,
+        flavor: flavor || 'any',
+        topic: String(topic || '').slice(0, 200),
+        createdAt: Date.now()
+      };
+      rest.unshift(saved);
+    }
+    store.writeFeedback(rest);
+    return { ok: true, rating: saved?.rating || null };
+  }
+);
+ipcMain.handle('feedback:list', () =>
+  store.readFeedback().map(({ chatId, messageIndex, ideaIndex, rating }) => ({
+    chatId,
+    messageIndex,
+    ideaIndex,
+    rating
+  }))
+);
+
 // ---------- IPC: data import / export ----------
 ipcMain.handle('data:export', async () => {
   const cfg = store.readConfig();
@@ -801,6 +849,8 @@ ipcMain.handle('menu:show', (event, payload = {}) => {
       { label: 'Copy idea', click: () => send('copy', ref) },
       { label: 'Reroll', click: () => send('reroll', ref) },
       { label: 'Toggle favorite', click: () => send('star', ref) },
+      { label: 'Like', click: () => send('like', ref) },
+      { label: 'Dislike', click: () => send('dislike', ref) },
       { label: 'Pin to board', click: () => send('pin', ref) },
       { label: 'More like this', click: () => send('more', ref) }
     ];

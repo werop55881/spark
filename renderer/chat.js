@@ -7,11 +7,15 @@ function cardEl(idea, messageIndex, ideaIndex) {
   card.className = 'idea-card';
   card.dataset.msg = messageIndex;
   card.dataset.idea = ideaIndex;
+  const pending = messageIndex === 'pending';
+  const rating = pending ? null : feedbackMap.get(`${activeChat?.id}:${messageIndex}:${ideaIndex}`);
   card.innerHTML = `
     <div class="card-head">
       <h3>${esc(idea.title)}</h3>
       <div class="card-tools">
         <button class="icon-btn star ${idea.favorite ? 'on' : ''}" data-act="star" title="Favorite" aria-label="Favorite">${idea.favorite ? '★' : '☆'}</button>
+        <button class="icon-btn like ${rating === 'like' ? 'on' : ''}" data-act="like" title="Good idea" aria-label="Like this idea" ${pending ? 'disabled' : ''}>👍</button>
+        <button class="icon-btn dislike ${rating === 'dislike' ? 'on' : ''}" data-act="dislike" title="Not for me" aria-label="Dislike this idea" ${pending ? 'disabled' : ''}>👎</button>
         <button class="icon-btn" data-act="pin" title="Pin to board" aria-label="Pin to board">📌</button>
         <button class="icon-btn" data-act="reroll" title="Reroll this idea" aria-label="Reroll this idea">⟳</button>
       </div>
@@ -108,11 +112,48 @@ async function doPin(messageIndex, ideaIndex) {
   if (currentView === 'board') loadBoard();
 }
 
+async function doRate(messageIndex, ideaIndex, kind) {
+  if (!activeChat || messageIndex === 'pending') return;
+  const idea = ideaAt(messageIndex, ideaIndex);
+  if (!idea) return;
+  const key = `${activeChat.id}:${messageIndex}:${ideaIndex}`;
+  const rating = feedbackMap.get(key) === kind ? null : kind;
+  const res = await window.api.feedback.rate({
+    idea,
+    rating,
+    chatId: activeChat.id,
+    messageIndex: Number(messageIndex),
+    ideaIndex: Number(ideaIndex),
+    flavor: els.flavor.value,
+    topic: activeChat.title
+  });
+  if (!res.ok) {
+    toast(res.error || 'Could not save feedback', 'error');
+    return;
+  }
+  if (res.rating) feedbackMap.set(key, res.rating);
+  else feedbackMap.delete(key);
+  const card = els.results.querySelector(`.idea-card[data-msg="${messageIndex}"][data-idea="${ideaIndex}"]`);
+  if (card) {
+    card.querySelector('[data-act="like"]').classList.toggle('on', res.rating === 'like');
+    card.querySelector('[data-act="dislike"]').classList.toggle('on', res.rating === 'dislike');
+  }
+  toast(
+    res.rating === 'like'
+      ? 'Noted - more like this'
+      : res.rating === 'dislike'
+        ? 'Noted - less like this'
+        : 'Rating cleared'
+  );
+}
+
 function dispatchCardAction(act, messageIndex, ideaIndex, btn) {
   if (act === 'copy') doCopy(messageIndex, ideaIndex);
   else if (act === 'more') doMore(messageIndex, ideaIndex);
   else if (act === 'star') doStar(messageIndex, ideaIndex, btn);
   else if (act === 'pin') doPin(messageIndex, ideaIndex);
+  else if (act === 'like') doRate(messageIndex, ideaIndex, 'like');
+  else if (act === 'dislike') doRate(messageIndex, ideaIndex, 'dislike');
   else if (act === 'reroll') doReroll(messageIndex, ideaIndex, btn);
 }
 

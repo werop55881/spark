@@ -22,6 +22,7 @@ const {
 } = require(path.join(ROOT, 'lib', 'llm.js'));
 const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
 const { mergeEntities } = require(path.join(ROOT, 'lib', 'cloud.js'));
+const { selectFeedback, formatPreferences } = require(path.join(ROOT, 'lib', 'feedback.js'));
 
 const IDEAS = [
   {
@@ -232,6 +233,42 @@ async function main() {
   assert.strictEqual(mr.tombstones[0].id, 'x');
   console.log('ok - cloud merge');
 
+  // 3h. Feedback preferences
+  const fbEntries = [
+    {
+      rating: 'like',
+      chatId: 'c1',
+      flavor: 'game',
+      topic: 'cozy games',
+      idea: { title: 'Liked A', pitch: 'a' },
+      createdAt: 2
+    },
+    {
+      rating: 'like',
+      chatId: 'c2',
+      flavor: 'game',
+      topic: 'racing games',
+      idea: { title: 'Liked B', pitch: 'b' },
+      createdAt: 3
+    },
+    {
+      rating: 'dislike',
+      chatId: 'c1',
+      flavor: 'game',
+      topic: 'cozy games',
+      idea: { title: 'Bad A', pitch: 'bad' },
+      createdAt: 1
+    }
+  ];
+  const picked = selectFeedback(fbEntries, { chatId: 'c1', flavor: 'game', topic: 'cozy games' });
+  assert.strictEqual(picked.likes[0].idea.title, 'Liked A'); // same chat beats a newer entry
+  assert.strictEqual(picked.dislikes[0].idea.title, 'Bad A');
+  const prefs = formatPreferences(picked.likes, picked.dislikes);
+  assert.ok(prefs.includes('Liked A'));
+  assert.ok(prefs.includes('Disliked'));
+  assert.strictEqual(formatPreferences([], []), '');
+  console.log('ok - feedback preferences');
+
   // 4. Store round-trip + migration
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-store-'));
   const store = createStore(path.join(tmp, 'app'));
@@ -285,6 +322,8 @@ async function main() {
   assert.strictEqual(store.readState().window.width, 800);
   store.writeBoard([{ id: 'p1', idea: { title: 'Board idea' }, status: 'spark', notes: '' }]);
   assert.strictEqual(store.readBoard()[0].idea.title, 'Board idea');
+  store.writeFeedback([{ id: 'f1', rating: 'like', idea: { title: 'T' } }]);
+  assert.strictEqual(store.readFeedback()[0].rating, 'like');
   const oldDir = path.join(tmp, 'old');
   fs.mkdirSync(oldDir, { recursive: true });
   fs.writeFileSync(path.join(oldDir, 'config.json'), JSON.stringify({ apiKey: 'legacy' }));

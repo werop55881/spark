@@ -39,6 +39,10 @@ contextBridge.exposeInMainWorld('api', {
     delete: (id) => ipcRenderer.invoke('board:delete', id),
     restore: (item) => ipcRenderer.invoke('board:restore', item)
   },
+  feedback: {
+    rate: (payload) => ipcRenderer.invoke('feedback:rate', payload),
+    list: () => ipcRenderer.invoke('feedback:list')
+  },
   exportData: () => ipcRenderer.invoke('data:export'),
   importData: () => ipcRenderer.invoke('data:import'),
   saveExport: (payload) => ipcRenderer.invoke('export:save', payload),

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-20
+
+_Spark learns your taste._
+
+### Added
+- Like / dislike buttons on idea cards. Ratings are stored with their flavor and
+  topic, and the most relevant ones are added to the prompt as a taste guide -
+  the same chat and flavor weigh most, then similar topics.
+- Feedback lives in `feedback.json` (web: localStorage) and is passed to the web
+  server, so browser users get the same personalization.
+
+### Notes
+- Personalization is local only; nothing is shared between users. Aggregating
+  "what everyone wants" would need an opt-in sharing design.
+
 ## [4.0.0] "Draco" - 2026-12-20
 
 _Your ideas, on every device._

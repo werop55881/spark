@@ -1083,6 +1083,19 @@ button.clicked {
   color: var(--accent);
 }
 
+.icon-btn.like.on {
+  color: var(--ok);
+}
+
+.icon-btn.dislike.on {
+  color: var(--danger);
+}
+
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .icon-btn.spin {
   animation: rotate 0.8s linear infinite;
 }

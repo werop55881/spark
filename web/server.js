@@ -22,6 +22,7 @@ const {
   callLLM,
   friendlyError
 } = require('../lib/llm');
+const { selectFeedback, formatPreferences } = require('../lib/feedback');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'renderer');
@@ -85,7 +86,7 @@ function serveStatic(req, res) {
 }
 
 async function handleChat(req, res) {
-  const { messages, flavor, temperature, customPrompt } = await readBody(req);
+  const { messages, flavor, temperature, customPrompt, feedback, chatId, topic } = await readBody(req);
   if (!Array.isArray(messages) || !messages.length) return sendJson(res, 400, { error: 'Missing messages.' });
   if (!cfg.apiKey) return sendJson(res, 500, { error: 'Server has no SPARK_API_KEY configured.' });
 
@@ -102,8 +103,11 @@ async function handleChat(req, res) {
   });
 
   try {
+    const selected =
+      Array.isArray(feedback) && feedback.length ? selectFeedback(feedback, { chatId, flavor, topic }) : null;
+    const preferences = selected ? formatPreferences(selected.likes, selected.dislikes) : '';
     const full = await callLLM(cfg, {
-      messages: buildChatMessages(messages, { flavor, extra: customPrompt }),
+      messages: buildChatMessages(messages, { flavor, extra: customPrompt, preferences }),
       temperature: Number(temperature) || 0.9,
       stream: true,
       onDelta

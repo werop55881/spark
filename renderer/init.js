@@ -24,6 +24,8 @@ document.addEventListener('keydown', (e) => {
   setupContextMenus();
 
   const state = await window.api.getState();
+  const feedback = await window.api.feedback.list();
+  feedbackMap = new Map(feedback.map((f) => [`${f.chatId}:${f.messageIndex}:${f.ideaIndex}`, f.rating]));
   if (state.sidebarWidth) {
     document.documentElement.style.setProperty('--sidebar-width', `${state.sidebarWidth}px`);
   }

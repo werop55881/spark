@@ -94,6 +94,7 @@ const FOLLOWUP_PLACEHOLDER = 'Follow-up: "make #2 cozier", "more like the bakery
 let chats = [];
 let activeChat = null;
 let pendingIdeas = [];
+let feedbackMap = new Map();
 let boardItems = [];
 let selectedBoardIds = new Set();
 let tournament = null;
