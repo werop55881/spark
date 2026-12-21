@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.5.4] - 2026-12-20
+
+### Changed
+- Errors are now plain-language and actionable: provider/key mismatches, rejected
+  keys, unknown models, rate limits, provider outages and network failures each get
+  a specific message instead of raw HTTP/JSON dumps - on desktop and web alike.
+
 ## [3.5.3] - 2026-12-20
 
 ### Fixed

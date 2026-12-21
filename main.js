@@ -12,7 +12,8 @@ const {
   buildChatMessages,
   parseIdeas,
   makeLineParser,
-  callLLM
+  callLLM,
+  friendlyError
 } = require('./lib/llm');
 const { createStore } = require('./lib/store');
 
@@ -334,16 +335,9 @@ ipcMain.handle('config:set', async (_e, incoming) => {
   return true;
 });
 // A key prefix that contradicts the Base URL host is a very common mistake.
-function providerMismatchHint(baseUrl, apiKey) {
-  const base = String(baseUrl || '');
-  const key = String(apiKey || '');
-  if (key.startsWith('gsk_') && /api\.openai\.com/.test(base)) {
-    return ' This looks like a Groq key - set Base URL to https://api.groq.com/openai/v1.';
-  }
-  if (key.startsWith('sk-') && !key.startsWith('sk-ant') && /api\.groq\.com/.test(base)) {
-    return ' This looks like an OpenAI key - set Base URL to https://api.openai.com/v1.';
-  }
-  return '';
+async function errorResult(err) {
+  const cfg = await activeConfig().catch(() => null);
+  return { ok: false, error: friendlyError(err, cfg) };
 }
 
 ipcMain.handle('config:test', async () => {
@@ -354,36 +348,28 @@ ipcMain.handle('config:test', async () => {
     const res = await fetch(url, { headers: { Authorization: `Bearer ${cfg.apiKey}` } });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-      let detail = '';
+      let providerMessage = '';
       try {
-        detail = JSON.parse(body)?.error?.message || '';
+        providerMessage = JSON.parse(body)?.error?.message || '';
       } catch {
-        detail = body.slice(0, 200);
+        providerMessage = '';
       }
-      const hint =
-        res.status === 401 || res.status === 403
-          ? ` - check that the API key belongs to the provider in Base URL.${providerMismatchHint(cfg.baseUrl, cfg.apiKey)}`
-          : '';
-      return { ok: false, error: `HTTP ${res.status} from ${url}${detail ? ` (${detail})` : ''}${hint}` };
+      const err = new Error(providerMessage || `HTTP ${res.status} from ${url}`);
+      err.status = res.status;
+      err.providerMessage = providerMessage;
+      return { ok: false, error: friendlyError(err, cfg) };
     }
     const data = await res.json().catch(() => ({}));
     const models = Array.isArray(data?.data) ? data.data.map((m) => m.id).filter(Boolean) : [];
     return { ok: true, message: 'Connection OK', models };
   } catch (err) {
-    return { ok: false, error: `${err.message} (${url})` };
+    return { ok: false, error: friendlyError(err, cfg) };
   }
 });
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:open-data-folder', () => shell.openPath(store.dir));
 
 // ---------- IPC: chat ----------
-function withHint(message) {
-  if (/model_not_found|does not exist or you do not have access/i.test(message)) {
-    return `${message} - check the Model field in Settings (it needs the exact model id, e.g. llama-3.3-70b-versatile for Groq).`;
-  }
-  return message;
-}
-
 ipcMain.handle('chat:send', async (event, payload) => {
   const sender = event.sender;
   try {
@@ -392,7 +378,7 @@ ipcMain.handle('chat:send', async (event, payload) => {
     });
     return { ok: true, ...result };
   } catch (err) {
-    return { ok: false, error: withHint(err.message) };
+    return errorResult(err);
   }
 });
 
@@ -404,7 +390,7 @@ ipcMain.handle('chat:regenerate', async (event, payload) => {
     });
     return { ok: true, ...result };
   } catch (err) {
-    return { ok: false, error: withHint(err.message) };
+    return errorResult(err);
   }
 });
 
@@ -412,7 +398,7 @@ ipcMain.handle('ideas:reroll', async (_e, payload) => {
   try {
     return { ok: true, idea: await reroll(payload) };
   } catch (err) {
-    return { ok: false, error: withHint(err.message) };
+    return errorResult(err);
   }
 });
 
@@ -430,7 +416,7 @@ ipcMain.handle('ideas:remix', async (_e, { ideaA, ideaB, flavor } = {}) => {
     if (!ideas.length) throw new Error('The model returned no remix.');
     return { ok: true, idea: ideas[0] };
   } catch (err) {
-    return { ok: false, error: withHint(err.message) };
+    return errorResult(err);
   }
 });
 
@@ -446,7 +432,7 @@ ipcMain.handle('ideas:develop', async (_e, { idea, flavor } = {}) => {
     });
     return { ok: true, development: parseDevelopment(full) };
   } catch (err) {
-    return { ok: false, error: withHint(err.message) };
+    return errorResult(err);
   }
 });
 
@@ -462,7 +448,7 @@ ipcMain.handle('ideas:prototype', async (_e, { idea, development } = {}) => {
     });
     return { ok: true, html: parsePrototype(full) };
   } catch (err) {
-    return { ok: false, error: withHint(err.message) };
+    return errorResult(err);
   }
 });
 

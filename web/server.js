@@ -19,7 +19,8 @@ const {
   buildChatMessages,
   parseIdeas,
   makeLineParser,
-  callLLM
+  callLLM,
+  friendlyError
 } = require('../lib/llm');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -115,7 +116,7 @@ async function handleChat(req, res) {
     }
     res.end();
   } catch (err) {
-    res.write(JSON.stringify({ type: 'error', error: err.message }) + '\n');
+    res.write(JSON.stringify({ type: 'error', error: friendlyError(err, cfg) }) + '\n');
     res.end();
   }
 }
@@ -135,7 +136,7 @@ async function handleReroll(req, res) {
     if (!ideas.length) return sendJson(res, 502, { error: 'No replacement came back.' });
     sendJson(res, 200, { idea: ideas[0] });
   } catch (err) {
-    sendJson(res, 500, { error: err.message });
+    sendJson(res, 500, { error: friendlyError(err, cfg) });
   }
 }
 
@@ -152,7 +153,7 @@ async function handleRemix(req, res) {
     if (!ideas.length) return sendJson(res, 502, { error: 'The model returned no remix.' });
     sendJson(res, 200, { idea: ideas[0] });
   } catch (err) {
-    sendJson(res, 500, { error: err.message });
+    sendJson(res, 500, { error: friendlyError(err, cfg) });
   }
 }
 
@@ -167,7 +168,7 @@ async function handleDevelop(req, res) {
     });
     sendJson(res, 200, { development: parseDevelopment(full) });
   } catch (err) {
-    sendJson(res, 500, { error: err.message });
+    sendJson(res, 500, { error: friendlyError(err, cfg) });
   }
 }
 
@@ -182,7 +183,7 @@ async function handlePrototype(req, res) {
     });
     sendJson(res, 200, { html: parsePrototype(full) });
   } catch (err) {
-    sendJson(res, 500, { error: err.message });
+    sendJson(res, 500, { error: friendlyError(err, cfg) });
   }
 }
 
@@ -211,7 +212,7 @@ async function handleTitle(req, res) {
       .slice(0, 60);
     sendJson(res, 200, { title });
   } catch (err) {
-    sendJson(res, 500, { error: err.message });
+    sendJson(res, 500, { error: friendlyError(err, cfg) });
   }
 }
 
@@ -227,7 +228,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(405);
     res.end('Method not allowed');
   } catch (err) {
-    sendJson(res, 500, { error: err.message });
+    sendJson(res, 500, { error: friendlyError(err, cfg) });
   }
 });
 

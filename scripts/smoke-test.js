@@ -17,7 +17,8 @@ const {
   buildRemixPrompt,
   buildDevelopPrompt,
   parseDevelopment,
-  parsePrototype
+  parsePrototype,
+  friendlyError
 } = require(path.join(ROOT, 'lib', 'llm.js'));
 const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
 
@@ -161,6 +162,18 @@ async function main() {
   assert.ok(proto.includes('<h1>Hi</h1>'));
   assert.throws(() => parsePrototype('no html here'), /no prototype/);
   console.log('ok - prototype parse');
+
+  // 3f. Friendly errors
+  const mismatch = friendlyError(
+    { status: 401, providerMessage: 'Incorrect API key' },
+    { baseUrl: 'https://api.openai.com/v1', apiKey: 'gsk_test' }
+  );
+  assert.ok(mismatch.includes('Groq key'), mismatch);
+  assert.ok(friendlyError({ status: 429 }, {}).includes('rate-limiting'));
+  assert.ok(
+    friendlyError(new Error('fetch failed'), { baseUrl: 'http://localhost:9/v1' }).includes('Could not reach')
+  );
+  console.log('ok - friendly errors');
 
   // 4. Store round-trip + migration
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-store-'));
