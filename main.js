@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, shell, dialog, Menu, safeStorage } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
@@ -940,6 +941,12 @@ ipcMain.handle('menu:show', (event, payload = {}) => {
 app.whenReady().then(async () => {
   await protectStoredKeys();
   createWindow();
+  // Packaged installs keep themselves up to date from GitHub Releases.
+  if (app.isPackaged) {
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
+    autoUpdater.checkForUpdatesAndNotify().catch(() => {});
+  }
   // Background sync every few minutes when signed in.
   if (store.readState().cloudSession) {
     runCloudSync().catch(() => {});

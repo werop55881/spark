@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [4.3.0] - 2026-12-20
+
+_It updates itself._
+
+### Added
+- Auto-update (`electron-updater`): installed copies check GitHub Releases on
+  launch, download in the background and install on quit.
+- NSIS installer target alongside the portable exe (auto-update needs an
+  installed app; the portable exe stays manual).
+
 ## [4.2.0] - 2026-12-20
 
 _Community signals, on your terms._
