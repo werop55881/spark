@@ -25,17 +25,17 @@ function activeProfile() {
 }
 
 function providerFormHtml(p) {
-  const keyPlaceholder = isWeb
-    ? 'Managed by the server (SPARK_API_KEY)'
-    : p.hasKey
-      ? '•••••• saved - type to replace'
+  const keyPlaceholder = p.hasKey
+    ? '•••••• saved - type to replace'
+    : isWeb
+      ? 'API key (stored in this browser)'
       : 'API key';
   return `
     <div class="provider-form">
       <input class="pf-name" type="text" placeholder="Name (e.g. Groq - fast)" value="${esc(p.name || '')}" />
       <input class="pf-base" type="text" placeholder="Base URL (https://api.openai.com/v1)" value="${esc(p.baseUrl || '')}" />
       <input class="pf-model" type="text" placeholder="Model (gpt-4o-mini)" list="model-list" value="${esc(p.model || '')}" autocomplete="off" />
-      <input class="pf-key" type="password" placeholder="${keyPlaceholder}" autocomplete="off" ${isWeb ? 'disabled' : ''} />
+      <input class="pf-key" type="password" placeholder="${keyPlaceholder}" autocomplete="off" />
       <div class="provider-actions">
         <button class="mini-btn" data-save>Save</button>
         <button class="mini-btn" data-cancel>Cancel</button>
@@ -104,7 +104,7 @@ function providerFromForm(p) {
     model: get('.pf-model') || 'gpt-4o-mini'
   };
   const key = get('.pf-key');
-  if (key && !isWeb) out.apiKey = key;
+  if (key) out.apiKey = key;
   return out;
 }
 

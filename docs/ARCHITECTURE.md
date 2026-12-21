@@ -23,7 +23,7 @@ implementation backed by `fetch` and `localStorage`.
 | Main | `main.js` | Window, config/history/board/state storage, LLM calls, native menus, dialogs |
 | Preload | `preload.js` | `contextBridge` - exposes `window.api` (context isolation on, no Node in the page) |
 | Renderer | `renderer/*.js` | The UI. Classic scripts sharing one global scope |
-| Web server | `web/server.js` | Serves `renderer/` as static files and proxies generation via `/api/*` |
+| Web server | `web/server.js` | Serves `renderer/` as static files and proxies generation via `/api/*` (per-user provider credentials supported) |
 
 ## Renderer scripts (load order matters)
 

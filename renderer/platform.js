@@ -90,6 +90,15 @@
 
   let ideaHandler = null;
 
+  // The active provider (with key) is sent along so every web user can use
+  // their own API key instead of the server's.
+  function activeProvider() {
+    const cfg = readConfig();
+    const p = cfg.profiles.find((x) => x.id === cfg.activeProfileId) || cfg.profiles[0];
+    if (!p?.apiKey) return null;
+    return { baseUrl: p.baseUrl, model: p.model, apiKey: p.apiKey };
+  }
+
   async function streamIdeas(messages, controls, context = {}) {
     const res = await fetch('/api/chat', {
       method: 'POST',
@@ -101,7 +110,8 @@
         customPrompt: controls.customPrompt,
         feedback: JSON.parse(localStorage.getItem('spark.feedback') || '[]'),
         chatId: context.chatId,
-        topic: context.topic
+        topic: context.topic,
+        provider: activeProvider()
       })
     });
     if (!res.ok) {
@@ -200,7 +210,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             firstMessage: chat.messages[0].content,
-            ideas: res.ideas.map((i) => i.title)
+            ideas: res.ideas.map((i) => i.title),
+            provider: activeProvider()
           })
         });
         const tData = await tRes.json();
@@ -243,10 +254,28 @@
       localStorage.setItem(configKey, JSON.stringify(cfg));
       return true;
     },
-    testConnection: async () => ({
-      ok: false,
-      error: 'Configure the server with SPARK_API_KEY / SPARK_MODEL.'
-    }),
+    testConnection: async () => {
+      const cfg = readConfig();
+      const p = cfg.profiles.find((x) => x.id === cfg.activeProfileId) || cfg.profiles[0];
+      if (!p?.apiKey) return { ok: false, error: 'Enter an API key first.' };
+      try {
+        const url = `${(p.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '')}/models`;
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${p.apiKey}` } });
+        if (!res.ok)
+          return { ok: false, error: `HTTP ${res.status} from ${url} - check the key and Base URL.` };
+        const data = await res.json().catch(() => ({}));
+        return {
+          ok: true,
+          message: 'Connection OK',
+          models: (data.data || []).map((m) => m.id).filter(Boolean)
+        };
+      } catch (err) {
+        return {
+          ok: false,
+          error: `${err.message} - the provider may block requests from a browser (CORS).`
+        };
+      }
+    },
     send,
     regenerate,
     reroll: async (payload) => {

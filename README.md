@@ -57,9 +57,14 @@ Environment variables:
 | Variable         | Default                     |
 | ---------------- | --------------------------- |
 | `SPARK_BASE_URL` | `https://api.openai.com/v1`  |
-| `SPARK_API_KEY`  | _(required)_                |
+| `SPARK_API_KEY`  | _(optional fallback)_       |
 | `SPARK_MODEL`    | `gpt-4o-mini`               |
 | `PORT`           | `3000`                      |
+
+The web app is multi-user: each visitor can add their own provider (Base URL,
+model, API key) under **Providers**, and the server forwards those credentials
+per request. `SPARK_API_KEY` is only a fallback for visitors who configure
+nothing.
 
 The web server (`web/server.js`) serves the same UI from `renderer/` and proxies
 generation to the LLM, so the API key never reaches the browser. History and

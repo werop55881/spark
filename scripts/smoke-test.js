@@ -496,6 +496,34 @@ async function main() {
   assert.strictEqual(titleData.title, 'Mock Title');
   console.log('ok - web title');
 
+  // A browser-supplied provider overrides the server's own config.
+  const web2 = spawn(process.execPath, [path.join(ROOT, 'web', 'server.js')], {
+    env: {
+      ...process.env,
+      PORT: '4125',
+      SPARK_BASE_URL: 'http://localhost:9/v1',
+      SPARK_API_KEY: 'nope',
+      SPARK_MODEL: 'nope'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  await new Promise((r) => setTimeout(r, 700));
+  const provRes = await fetch('http://localhost:4125/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messages: [{ role: 'user', content: 'hi' }],
+      provider: { baseUrl: 'http://localhost:4123/v1', model: 'mock', apiKey: 'test' }
+    })
+  });
+  const provMsgs = (await provRes.text())
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l));
+  assert.strictEqual(provMsgs.filter((m) => m.type === 'idea').length, 3);
+  web2.kill();
+  console.log('ok - web provider override');
+
   web.kill();
   mock.close();
   console.log('\nALL SMOKE TESTS PASSED');

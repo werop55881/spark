@@ -46,6 +46,16 @@ const MIME = {
   '.json': 'application/json'
 };
 
+// Per-request provider from the browser (multi-user web); env config is the fallback.
+const providerCfg = (provider) =>
+  provider && provider.apiKey
+    ? {
+        baseUrl: provider.baseUrl || cfg.baseUrl,
+        model: provider.model || cfg.model,
+        apiKey: provider.apiKey
+      }
+    : cfg;
+
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let data = '';
@@ -90,9 +100,11 @@ function serveStatic(req, res) {
 }
 
 async function handleChat(req, res) {
-  const { messages, flavor, temperature, customPrompt, feedback, chatId, topic } = await readBody(req);
+  const { messages, flavor, temperature, customPrompt, feedback, chatId, topic, provider } =
+    await readBody(req);
   if (!Array.isArray(messages) || !messages.length) return sendJson(res, 400, { error: 'Missing messages.' });
-  if (!cfg.apiKey) return sendJson(res, 500, { error: 'Server has no SPARK_API_KEY configured.' });
+  if (!cfg.apiKey && !provider?.apiKey)
+    return sendJson(res, 500, { error: 'Server has no SPARK_API_KEY configured.' });
 
   res.writeHead(200, {
     'Content-Type': 'application/x-ndjson',
@@ -110,7 +122,7 @@ async function handleChat(req, res) {
     const selected =
       Array.isArray(feedback) && feedback.length ? selectFeedback(feedback, { chatId, flavor, topic }) : null;
     const preferences = selected ? formatPreferences(selected.likes, selected.dislikes) : '';
-    const full = await callLLM(cfg, {
+    const full = await callLLM(providerCfg(provider), {
       messages: buildChatMessages(messages, { flavor, extra: customPrompt, preferences }),
       temperature: Number(temperature) || 0.9,
       stream: true,
@@ -124,14 +136,14 @@ async function handleChat(req, res) {
     }
     res.end();
   } catch (err) {
-    res.write(JSON.stringify({ type: 'error', error: friendlyError(err, cfg) }) + '\n');
+    res.write(JSON.stringify({ type: 'error', error: friendlyError(err, providerCfg(provider)) }) + '\n');
     res.end();
   }
 }
 
 async function handleReroll(req, res) {
   try {
-    const { idea, flavor } = await readBody(req);
+    const { idea, flavor, provider } = await readBody(req);
     if (!idea?.title) return sendJson(res, 400, { error: 'Missing idea.' });
     const options = {
       topic: `${idea.title} - ${idea.pitch || ''}`,
@@ -139,20 +151,24 @@ async function handleReroll(req, res) {
       flavor,
       constraints: 'Give a fresh alternative to this idea, not a variation of the same title.'
     };
-    const full = await callLLM(cfg, { messages: buildPrompt(options), temperature: 1.0, stream: false });
+    const full = await callLLM(providerCfg(provider), {
+      messages: buildPrompt(options),
+      temperature: 1.0,
+      stream: false
+    });
     const ideas = parseIdeas(full);
     if (!ideas.length) return sendJson(res, 502, { error: 'No replacement came back.' });
     sendJson(res, 200, { idea: ideas[0] });
   } catch (err) {
-    sendJson(res, 500, { error: friendlyError(err, cfg) });
+    sendJson(res, 500, { error: friendlyError(err, providerCfg(provider)) });
   }
 }
 
 async function handleRemix(req, res) {
   try {
-    const { ideaA, ideaB, flavor } = await readBody(req);
+    const { ideaA, ideaB, flavor, provider } = await readBody(req);
     if (!ideaA?.title || !ideaB?.title) return sendJson(res, 400, { error: 'Pick two ideas to remix.' });
-    const full = await callLLM(cfg, {
+    const full = await callLLM(providerCfg(provider), {
       messages: buildRemixPrompt({ ideaA, ideaB, flavor }),
       temperature: 1.0,
       stream: false
@@ -161,45 +177,46 @@ async function handleRemix(req, res) {
     if (!ideas.length) return sendJson(res, 502, { error: 'The model returned no remix.' });
     sendJson(res, 200, { idea: ideas[0] });
   } catch (err) {
-    sendJson(res, 500, { error: friendlyError(err, cfg) });
+    sendJson(res, 500, { error: friendlyError(err, providerCfg(provider)) });
   }
 }
 
 async function handleDevelop(req, res) {
   try {
-    const { idea, flavor } = await readBody(req);
+    const { idea, flavor, provider } = await readBody(req);
     if (!idea?.title) return sendJson(res, 400, { error: 'Missing idea.' });
-    const full = await callLLM(cfg, {
+    const full = await callLLM(providerCfg(provider), {
       messages: buildDevelopPrompt({ idea, flavor }),
       temperature: 0.7,
       stream: false
     });
     sendJson(res, 200, { development: parseDevelopment(full) });
   } catch (err) {
-    sendJson(res, 500, { error: friendlyError(err, cfg) });
+    sendJson(res, 500, { error: friendlyError(err, providerCfg(provider)) });
   }
 }
 
 async function handlePrototype(req, res) {
   try {
-    const { idea, development } = await readBody(req);
+    const { idea, development, provider } = await readBody(req);
     if (!idea?.title) return sendJson(res, 400, { error: 'Missing idea.' });
-    const full = await callLLM(cfg, {
+    const full = await callLLM(providerCfg(provider), {
       messages: buildPrototypePrompt({ idea, development }),
       temperature: 0.8,
       stream: false
     });
     sendJson(res, 200, { html: parsePrototype(full) });
   } catch (err) {
-    sendJson(res, 500, { error: friendlyError(err, cfg) });
+    sendJson(res, 500, { error: friendlyError(err, providerCfg(provider)) });
   }
 }
 
 async function handleTitle(req, res) {
   try {
-    const { firstMessage, ideas } = await readBody(req);
-    if (!cfg.apiKey) return sendJson(res, 500, { error: 'Server has no SPARK_API_KEY configured.' });
-    const text = await callLLM(cfg, {
+    const { firstMessage, ideas, provider } = await readBody(req);
+    if (!cfg.apiKey && !provider?.apiKey)
+      return sendJson(res, 500, { error: 'Server has no SPARK_API_KEY configured.' });
+    const text = await callLLM(providerCfg(provider), {
       messages: [
         {
           role: 'system',
@@ -220,38 +237,38 @@ async function handleTitle(req, res) {
       .slice(0, 60);
     sendJson(res, 200, { title });
   } catch (err) {
-    sendJson(res, 500, { error: friendlyError(err, cfg) });
+    sendJson(res, 500, { error: friendlyError(err, providerCfg(provider)) });
   }
 }
 
 async function handleStoryboard(req, res) {
   try {
-    const { idea, flavor } = await readBody(req);
+    const { idea, flavor, provider } = await readBody(req);
     if (!idea?.title) return sendJson(res, 400, { error: 'Missing idea.' });
-    const full = await callLLM(cfg, {
+    const full = await callLLM(providerCfg(provider), {
       messages: buildStoryboardPrompt({ idea, flavor }),
       temperature: 0.8,
       stream: false
     });
     sendJson(res, 200, { storyboard: parseStoryboard(full) });
   } catch (err) {
-    sendJson(res, 500, { error: friendlyError(err, cfg) });
+    sendJson(res, 500, { error: friendlyError(err, providerCfg(provider)) });
   }
 }
 
 async function handleJudge(req, res) {
   try {
-    const { ideaA, ideaB, flavor, preferences } = await readBody(req);
+    const { ideaA, ideaB, flavor, preferences, provider } = await readBody(req);
     if (!ideaA?.title || !ideaB?.title)
       return sendJson(res, 400, { error: 'Two ideas are needed for a match.' });
-    const full = await callLLM(cfg, {
+    const full = await callLLM(providerCfg(provider), {
       messages: buildJudgePrompt({ ideaA, ideaB, flavor, preferences }),
       temperature: 0.4,
       stream: false
     });
     sendJson(res, 200, { verdict: parseVerdict(full) });
   } catch (err) {
-    sendJson(res, 500, { error: friendlyError(err, cfg) });
+    sendJson(res, 500, { error: friendlyError(err, providerCfg(provider)) });
   }
 }
 
@@ -275,11 +292,12 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(405);
     res.end('Method not allowed');
   } catch (err) {
-    sendJson(res, 500, { error: friendlyError(err, cfg) });
+    sendJson(res, 500, { error: friendlyError(err, providerCfg(provider)) });
   }
 });
 
 server.listen(PORT, () => {
   console.log(`Spark web running at http://localhost:${PORT}`);
-  if (!cfg.apiKey) console.warn('Warning: SPARK_API_KEY is not set - generation will fail.');
+  if (!cfg.apiKey && !provider?.apiKey)
+    console.warn('Warning: SPARK_API_KEY is not set - generation will fail.');
 });

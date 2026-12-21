@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [5.0.0] "Aquila" - 2026-12-21
+
+_Everyone brings their own key._
+
+### Added
+- Multi-user web: the browser build accepts a per-request provider (Base URL,
+  model, API key) from the Providers tab, so every visitor can use their own API
+  key. The server's `SPARK_*` env config remains the fallback.
+- The web Providers tab can store an API key (in that browser's localStorage)
+  and test the connection directly against the provider.
+
+### Changed
+- On the web, `SPARK_API_KEY` is no longer required if users configure a provider.
+
 ## [4.5.0] - 2026-12-21
 
 _Stories and a judging eye._
