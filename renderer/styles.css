@@ -1685,3 +1685,102 @@ dialog::backdrop {
   opacity: 0;
   transform: translateY(6px);
 }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 760px) {
+  .topbar {
+    padding: 10px 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .brand h1 {
+    font-size: 16px;
+  }
+
+  .version {
+    display: none;
+  }
+
+  .view-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .view-btn {
+    flex: 1;
+    text-align: center;
+  }
+
+  .layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: auto;
+    max-height: 30vh;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 12px;
+  }
+
+  .sidebar-resize {
+    display: none;
+  }
+
+  main,
+  .board-view,
+  .providers-view {
+    padding: 12px;
+  }
+
+  .board-columns {
+    display: flex;
+    overflow-x: auto;
+    gap: 10px;
+  }
+
+  .board-column {
+    min-width: 260px;
+    flex: 1 0 260px;
+  }
+
+  .board-toolbar,
+  .providers-head {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .board-search {
+    max-width: none;
+    width: 100%;
+    margin-left: 0;
+    order: 5;
+  }
+
+  .board-actions {
+    margin-left: 0;
+  }
+
+  .results-title {
+    max-width: 100%;
+  }
+
+  .tournament-match {
+    grid-template-columns: 1fr;
+  }
+
+  .vs {
+    justify-self: center;
+  }
+
+  dialog {
+    width: 96vw;
+    max-width: 96vw;
+  }
+
+  .settings-form {
+    padding: 16px;
+  }
+}

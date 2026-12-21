@@ -2,11 +2,17 @@
 
 // ---------- Init ----------
 document.addEventListener('keydown', (e) => {
+  const typing = e.target.closest?.('input, textarea, select, [contenteditable]');
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
     e.preventDefault();
     els.newChat.click();
+  } else if (e.key === '?' && !typing) {
+    e.preventDefault();
+    if (!els.shortcutsDialog.open) els.shortcutsDialog.showModal();
   }
 });
+
+els.shortcutsClose.addEventListener('click', () => els.shortcutsDialog.close());
 
 (async function init() {
   const v = await window.api.version();

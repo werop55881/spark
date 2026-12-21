@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [5.3.0] - 2026-12-21
+
+_Small screens, small extras._
+
+### Added
+- Mobile-friendly layout: stacked chat view, horizontally scrolling board
+  columns, wrapped toolbars and full-width dialogs on narrow screens.
+- Shortcut cheat sheet, opened with `?`.
+- Three new idea flavors: worldbuilding, app feature and marketing angle.
+- Deployment ready: `Dockerfile`, `.dockerignore` and concrete deploy steps in
+  the README (Render/Railway/Fly.io or Docker).
+
 ## [5.2.2] - 2026-12-21
 
 ### Changed

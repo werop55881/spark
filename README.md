@@ -74,6 +74,26 @@ favorites are kept in the browser's localStorage.
 To deploy, run `node web/server.js` on any Node host (Render, Fly.io, Railway,
 a VPS…) and set the `SPARK_*` environment variables there.
 
+### Deploying the web app
+
+The web server has no npm dependencies, so any Node host works.
+
+**Render / Railway / Fly.io**
+
+1. Create a web service from this repository.
+2. Start command: `node web/server.js`
+3. Environment: `PORT` is usually provided by the host; optionally set
+   `SPARK_BASE_URL`, `SPARK_MODEL` and `SPARK_API_KEY` (the fallback key for
+   visitors who configure nothing).
+4. Deploy. Visitors can also bring their own key under **Providers**.
+
+**Docker**
+
+```bash
+docker build -t spark-web .
+docker run -p 3000:3000 spark-web
+```
+
 ## Cloud sync (optional)
 
 Sync chats and the board between devices through your own Supabase project.

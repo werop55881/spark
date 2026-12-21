@@ -1,0 +1,9 @@
+node_modules/
+dist/
+releases/
+build/
+.git/
+.github/
+*.exe
+*.md
+!README.md

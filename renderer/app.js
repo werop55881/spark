@@ -66,6 +66,8 @@ const els = {
   tutorialBack: $('#tutorial-back'),
   tutorialNext: $('#tutorial-next'),
   tutorialSkip: $('#tutorial-skip'),
+  shortcutsDialog: $('#shortcuts-dialog'),
+  shortcutsClose: $('#shortcuts-close'),
   viewChats: $('#view-chats'),
   viewBoard: $('#view-board'),
   viewProviders: $('#view-providers'),
