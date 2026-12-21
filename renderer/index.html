@@ -131,6 +131,7 @@
           <span id="results-title" class="results-title"></span>
           <div class="toolbar">
             <button id="copy-all" class="ghost-btn small">Copy all</button>
+            <button id="share-chat" class="ghost-btn small">Share</button>
             <button id="save-md" class="ghost-btn small">Save .md</button>
             <button id="save-json" class="ghost-btn small">Save .json</button>
           </div>
@@ -156,6 +157,7 @@
           placeholder="Filter board…"
         />
         <div class="board-actions">
+          <button id="share-board" class="ghost-btn small">Share board</button>
           <button id="board-remix" class="ghost-btn small" hidden>✦ Remix two</button>
           <button id="board-tournament" class="ghost-btn small" hidden>🏆 Tournament</button>
         </div>
@@ -213,9 +215,19 @@
           sandbox="allow-scripts"
           referrerpolicy="no-referrer"
         ></iframe>
+        <div class="prototype-refine">
+          <textarea
+            id="prototype-refine-input"
+            rows="1"
+            placeholder="Refine: make it bigger, add a reset button, warmer palette…"
+          ></textarea>
+          <button id="prototype-refine" class="primary-btn">Refine</button>
+        </div>
         <div class="dialog-actions">
           <button id="prototype-rebuild" class="ghost-btn">Rebuild</button>
           <button id="prototype-save" class="ghost-btn">Save .html</button>
+          <button id="prototype-open" class="ghost-btn">Open in browser</button>
+          <button id="prototype-max" class="ghost-btn">Maximize</button>
           <button id="prototype-close" class="primary-btn">Close</button>
         </div>
       </div>
@@ -231,6 +243,32 @@
         <div class="dialog-actions">
           <button id="storyboard-redo" class="ghost-btn">Redo</button>
           <button id="storyboard-close" class="primary-btn">Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="share-dialog">
+      <div class="share">
+        <h2>Share</h2>
+        <p id="share-info" class="hint"></p>
+        <div class="row">
+          <button id="share-copy" class="ghost-btn small">Copy link</button>
+          <button id="share-save" class="ghost-btn small">Save as HTML</button>
+        </div>
+        <p id="share-status" class="conn-status"></p>
+        <div class="dialog-actions">
+          <button id="share-close" class="primary-btn">Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="shared-dialog">
+      <div class="share">
+        <h2 id="shared-title">Shared ideas</h2>
+        <div id="shared-body" class="develop-body"></div>
+        <div class="dialog-actions">
+          <button id="shared-close" class="ghost-btn">Close</button>
+          <button id="shared-import" class="primary-btn">Import to board</button>
         </div>
       </div>
     </dialog>
@@ -362,6 +400,7 @@
     <script src="chat.js"></script>
     <script src="board.js"></script>
     <script src="dialogs.js"></script>
+    <script src="share.js"></script>
     <script src="init.js"></script>
   </body>
 </html>

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-21
+
+_Share what you make, and shape prototypes on the spot._
+
+### Added
+- Share: "Share" on a chat and "Share board" export a polished standalone HTML
+  page, or copy a self-contained link (the content is gzipped into the URL hash,
+  so no server is needed). Share links open a read-only view with "Import to board".
+- Prototype growth: the ⚡ dialog has a refine box (describe a change and the model
+  updates the prototype), a Maximize toggle and "Open in browser".
+- Web endpoint `/api/refine-prototype`.
+
 ## [5.0.0] "Aquila" - 2026-12-21
 
 _Everyone brings their own key._

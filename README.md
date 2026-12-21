@@ -14,6 +14,7 @@ and the same UI runs as a website.
 - Likes and dislikes that steer future ideas (personal first, opt-in community hints second)
 - Chats sidebar with favorites, smart titles, undo, inline editing and search
 - Export as Markdown / JSON / HTML; back up or import all data
+- Share chats and boards as HTML or self-contained links
 - Light and dark themes, a resizable sidebar and right-click menus
 - Cloud sync across devices via your own Supabase project (optional)
 - Works with any OpenAI-compatible endpoint (OpenAI, Groq, Together, Ollama…)

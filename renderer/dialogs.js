@@ -104,6 +104,44 @@ els.prototypeSave.addEventListener('click', () => {
   exportAs('html', prototypeHtml, `spark-${slug(prototypeTarget?.idea.title || 'prototype')}.html`);
 });
 
+els.prototypeOpen.addEventListener('click', () => {
+  if (!prototypeHtml) return;
+  window.api.openPrototype({ html: prototypeHtml });
+});
+
+els.prototypeMax.addEventListener('click', () => {
+  const maxed = els.prototypeDialog.classList.toggle('max');
+  els.prototypeMax.textContent = maxed ? 'Shrink' : 'Maximize';
+});
+
+els.prototypeRefine.addEventListener('click', async () => {
+  const instruction = els.prototypeRefineInput.value.trim();
+  if (!instruction || !prototypeHtml || !prototypeTarget) return;
+  els.prototypeRefine.disabled = true;
+  const res = await window.api.refinePrototype({
+    idea: prototypeTarget.idea,
+    html: prototypeHtml,
+    instruction
+  });
+  els.prototypeRefine.disabled = false;
+  if (!res.ok) {
+    toast(res.error || 'Refine failed', 'error');
+    return;
+  }
+  prototypeTarget.prototype = res.html;
+  await window.api.board.update({ id: prototypeTarget.id, patch: { prototype: res.html } });
+  showPrototype(res.html);
+  els.prototypeRefineInput.value = '';
+  toast('Prototype updated');
+});
+
+els.prototypeRefineInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    els.prototypeRefine.click();
+  }
+});
+
 // ---------- Storyboard ----------
 let storyboardTarget = null;
 

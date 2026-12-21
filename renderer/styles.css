@@ -648,6 +648,29 @@ dialog[open]::backdrop {
   background: #fff;
 }
 
+#prototype-dialog.max {
+  width: 96vw;
+  max-width: 96vw;
+}
+
+#prototype-dialog.max .prototype-frame {
+  height: 72vh;
+}
+
+.prototype-refine {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.prototype-refine textarea {
+  flex: 1;
+  resize: none;
+  min-height: 38px;
+  max-height: 90px;
+  font-size: 13px;
+}
+
 .board-card.dragging {
   opacity: 0.4;
 }
@@ -1463,6 +1486,19 @@ button.clicked {
 .mini-btn.danger:hover {
   color: var(--danger);
   border-color: var(--danger);
+}
+
+/* ---------- Share ---------- */
+.share {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.share h2 {
+  margin: 0;
+  font-size: 18px;
 }
 
 /* ---------- Settings dialog ---------- */

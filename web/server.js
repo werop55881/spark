@@ -16,6 +16,7 @@ const {
   parseDevelopment,
   buildPrototypePrompt,
   parsePrototype,
+  buildRefinePrompt,
   buildStoryboardPrompt,
   parseStoryboard,
   buildJudgePrompt,
@@ -272,6 +273,22 @@ async function handleJudge(req, res) {
   }
 }
 
+async function handleRefine(req, res) {
+  try {
+    const { idea, html, instruction, provider } = await readBody(req);
+    if (!html) return sendJson(res, 400, { error: 'No prototype to refine.' });
+    if (!instruction?.trim()) return sendJson(res, 400, { error: 'Describe the change you want.' });
+    const full = await callLLM(providerCfg(provider), {
+      messages: buildRefinePrompt({ idea, html, instruction }),
+      temperature: 0.7,
+      stream: false
+    });
+    sendJson(res, 200, { html: parsePrototype(full) });
+  } catch (err) {
+    sendJson(res, 500, { error: friendlyError(err, cfg) });
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     // The browser build loads the shared Supabase client from here.
@@ -287,6 +304,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/api/prototype') return await handlePrototype(req, res);
     if (req.method === 'POST' && req.url === '/api/storyboard') return await handleStoryboard(req, res);
     if (req.method === 'POST' && req.url === '/api/judge') return await handleJudge(req, res);
+    if (req.method === 'POST' && req.url === '/api/refine-prototype') return await handleRefine(req, res);
     if (req.method === 'POST' && req.url === '/api/title') return await handleTitle(req, res);
     if (req.method === 'GET') return serveStatic(req, res);
     res.writeHead(405);

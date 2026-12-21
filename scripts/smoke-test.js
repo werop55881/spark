@@ -20,6 +20,7 @@ const {
   parsePrototype,
   parseStoryboard,
   parseVerdict,
+  buildRefinePrompt,
   friendlyError
 } = require(path.join(ROOT, 'lib', 'llm.js'));
 const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
@@ -211,6 +212,16 @@ async function main() {
   assert.strictEqual(verdict.winner, 'A');
   assert.strictEqual(verdict.compromise, 'C');
   console.log('ok - judge verdict parse');
+
+  // 3h. Refine prompt
+  const refineMsgs = buildRefinePrompt({
+    idea: IDEAS[0],
+    html: '<html><body>old</body></html>',
+    instruction: 'add a reset button'
+  });
+  assert.ok(refineMsgs[1].content.includes('add a reset button'));
+  assert.ok(refineMsgs[1].content.includes('old'));
+  console.log('ok - refine prompt');
 
   // 3f. Friendly errors
   const mismatch = friendlyError(
@@ -486,6 +497,15 @@ async function main() {
   const judgeData = await judgeRes.json();
   assert.strictEqual(judgeData.verdict.winner, 'A');
   console.log('ok - web judge');
+
+  const refineRes = await fetch('http://localhost:4124/api/refine-prototype', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idea: IDEAS[0], html: '<html><body>x</body></html>', instruction: 'add a button' })
+  });
+  const refineData = await refineRes.json();
+  assert.ok(refineData.html?.includes('<h1>Proto</h1>'));
+  console.log('ok - web refine prototype');
 
   const titleRes = await fetch('http://localhost:4124/api/title', {
     method: 'POST',

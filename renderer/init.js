@@ -36,4 +36,5 @@ document.addEventListener('keydown', (e) => {
     renderChat(null);
     els.topic.focus();
   }
+  await handleShareHash();
 })();

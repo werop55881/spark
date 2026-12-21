@@ -377,6 +377,26 @@
         return { ok: false, error: err.message };
       }
     },
+    refinePrototype: async (payload) => {
+      try {
+        const res = await fetch('/api/refine-prototype', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) return { ok: false, error: data.error || res.statusText };
+        return { ok: true, html: data.html };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    },
+    openPrototype: async ({ html } = {}) => {
+      if (!html) return { ok: false, error: 'Nothing to open.' };
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      window.open(url, '_blank', 'noopener');
+      return { ok: true };
+    },
     history: {
       list: async () => readChats(),
       delete: async (id) => {

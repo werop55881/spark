@@ -10,6 +10,7 @@ const {
   parseDevelopment,
   buildPrototypePrompt,
   parsePrototype,
+  buildRefinePrompt,
   buildStoryboardPrompt,
   parseStoryboard,
   buildJudgePrompt,
@@ -524,6 +525,36 @@ ipcMain.handle('ideas:storyboard', async (_e, { idea, flavor } = {}) => {
     return { ok: true, storyboard: parseStoryboard(full) };
   } catch (err) {
     return errorResult(err);
+  }
+});
+
+// Refine an existing prototype with a follow-up instruction.
+ipcMain.handle('ideas:refine-prototype', async (_e, { idea, html, instruction } = {}) => {
+  try {
+    if (!html) throw new Error('No prototype to refine.');
+    if (!instruction?.trim()) throw new Error('Describe the change you want.');
+    const cfg = await activeConfig();
+    const full = await callLLM(cfg, {
+      messages: buildRefinePrompt({ idea, html, instruction }),
+      temperature: 0.7,
+      stream: false
+    });
+    return { ok: true, html: parsePrototype(full) };
+  } catch (err) {
+    return errorResult(err);
+  }
+});
+
+// Open a prototype in the default browser.
+ipcMain.handle('prototype:open', async (_e, { html } = {}) => {
+  if (!html) return { ok: false, error: 'Nothing to open.' };
+  try {
+    const file = path.join(app.getPath('temp'), `spark-prototype-${Date.now()}.html`);
+    fs.writeFileSync(file, html, 'utf8');
+    await shell.openExternal(`file:///${file.replace(/\\/g, '/')}`);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
   }
 });
 
