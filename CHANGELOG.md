@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [5.2.0] - 2026-12-21
+
+_A guided first run._
+
+### Added
+- First-run tutorial: a six-step tour (generate, connect a provider, board,
+  deep-dive actions, sharing/sync) shown only on a fresh install - and
+  reopenable via Settings → Show tutorial. Finishing or skipping marks it seen.
+
 ## [5.1.1] - 2026-12-21
 
 _Leaner under the hood - same features._

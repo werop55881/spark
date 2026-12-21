@@ -1488,6 +1488,78 @@ button.clicked {
   border-color: var(--danger);
 }
 
+/* ---------- Tutorial ---------- */
+.tutorial {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(560px, 90vw);
+}
+
+.tutorial h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.tutorial-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-soft);
+  min-height: 180px;
+}
+
+.tutorial-body p {
+  margin: 0;
+}
+
+.tutorial-body ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.tutorial-body li {
+  margin: 3px 0;
+}
+
+.tutorial-body code {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0 5px;
+  font-size: 12px;
+  color: var(--accent-2);
+}
+
+.tutorial-body .ghost-btn {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+
+.tutorial-dots {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.tutorial-dots .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--border);
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+
+.tutorial-dots .dot.on {
+  background: var(--accent);
+  transform: scale(1.25);
+}
+
 /* ---------- Share ---------- */
 .share {
   padding: 22px;

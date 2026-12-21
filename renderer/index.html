@@ -273,6 +273,20 @@
       </div>
     </dialog>
 
+    <dialog id="tutorial-dialog">
+      <div class="tutorial">
+        <h2 id="tutorial-title"></h2>
+        <div id="tutorial-body" class="tutorial-body"></div>
+        <div id="tutorial-dots" class="tutorial-dots"></div>
+        <div class="dialog-actions">
+          <button id="tutorial-skip" class="ghost-btn">Skip</button>
+          <span class="spacer"></span>
+          <button id="tutorial-back" class="ghost-btn">Back</button>
+          <button id="tutorial-next" class="primary-btn">Next</button>
+        </div>
+      </div>
+    </dialog>
+
     <!-- Settings dialog -->
     <dialog id="settings-dialog">
       <form method="dialog" class="settings-form">
@@ -347,6 +361,7 @@
           <button id="export-data" type="button" class="ghost-btn small">Export data…</button>
           <button id="import-data" type="button" class="ghost-btn small">Import data…</button>
           <button id="clear-data" type="button" class="ghost-btn small danger">Clear history</button>
+          <button id="show-tutorial" type="button" class="ghost-btn small">Show tutorial</button>
         </div>
 
         <div id="cloud-section">
@@ -401,6 +416,7 @@
     <script src="board.js"></script>
     <script src="dialogs.js"></script>
     <script src="share.js"></script>
+    <script src="tutorial.js"></script>
     <script src="init.js"></script>
   </body>
 </html>

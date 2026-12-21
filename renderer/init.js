@@ -37,4 +37,5 @@ document.addEventListener('keydown', (e) => {
     els.topic.focus();
   }
   await handleShareHash();
+  await maybeShowTutorial();
 })();

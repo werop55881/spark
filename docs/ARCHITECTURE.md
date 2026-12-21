@@ -39,7 +39,8 @@ order from `renderer/index.html`:
 6. `board.js` - board columns, drag-and-drop, remix, tournament
 7. `dialogs.js` - develop, storyboard and prototype dialogs
 8. `share.js` - standalone HTML export and share links
-9. `init.js` - keyboard shortcuts and startup
+9. `tutorial.js` - the first-run tour
+10. `init.js` - keyboard shortcuts and startup
 
 Functions may be used across files even when declared in another one; `init.js`
 runs last, after every listener is registered.
