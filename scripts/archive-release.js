@@ -21,7 +21,9 @@ for (const name of artifacts) {
   const source = path.join(dist, name);
   const target = path.join(releases, name);
   if (!fs.existsSync(source)) continue;
-  if (fs.existsSync(target)) {
+  // latest.yml describes the newest build, so it is always overwritten.
+  // Exes are kept: every version stays available.
+  if (fs.existsSync(target) && name !== 'latest.yml') {
     console.log(`Already archived: ${target}`);
     continue;
   }

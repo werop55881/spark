@@ -55,6 +55,9 @@
         "nsis"
       ]
     },
+    "nsis": {
+      "artifactName": "Spark-Setup-${version}.exe"
+    },
     "publish": [
       {
         "provider": "github",
