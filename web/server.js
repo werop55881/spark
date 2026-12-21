@@ -222,6 +222,12 @@ async function handleTitle(req, res) {
 
 const server = http.createServer(async (req, res) => {
   try {
+    // The browser build loads the shared Supabase client from here.
+    if (req.method === 'GET' && req.url === '/cloud.js') {
+      const file = path.join(__dirname, '..', 'lib', 'cloud.js');
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' });
+      return res.end(fs.readFileSync(file));
+    }
     if (req.method === 'POST' && req.url === '/api/chat') return await handleChat(req, res);
     if (req.method === 'POST' && req.url === '/api/reroll') return await handleReroll(req, res);
     if (req.method === 'POST' && req.url === '/api/remix') return await handleRemix(req, res);

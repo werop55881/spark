@@ -13,7 +13,9 @@
     streaming: true,
     historyLimit: 200,
     theme: 'dark',
-    customPrompt: ''
+    customPrompt: '',
+    communityFeedback: false,
+    cloud: { url: '', anonKey: '' }
   };
 
   const readConfig = () => {
@@ -38,6 +40,53 @@
 
   const uuid = () =>
     (crypto.randomUUID && crypto.randomUUID()) || `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+  // ---- UI state (tombstones, cloud session) ----
+  const stateGet = () => {
+    try {
+      return JSON.parse(localStorage.getItem('spark.state')) || {};
+    } catch {
+      return {};
+    }
+  };
+  const stateSet = (patch) =>
+    localStorage.setItem('spark.state', JSON.stringify({ ...stateGet(), ...patch }));
+
+  const addTombstone = (type, id) => {
+    const list = (stateGet().tombstones || []).filter((t) => !(t.type === type && t.id === id));
+    list.push({ type, id, deletedAt: Date.now() });
+    stateSet({ tombstones: list });
+  };
+  const clearTombstone = (type, id) =>
+    stateSet({ tombstones: (stateGet().tombstones || []).filter((t) => !(t.type === type && t.id === id)) });
+
+  // ---- Cloud (shared client loaded from /cloud.js) ----
+  let cloudPromise = null;
+  function loadCloud() {
+    if (!cloudPromise) {
+      cloudPromise = new Promise((resolve, reject) => {
+        if (window.SparkCloud) return resolve(window.SparkCloud);
+        const s = document.createElement('script');
+        s.src = '/cloud.js';
+        s.onload = () => resolve(window.SparkCloud);
+        s.onerror = () => reject(new Error('Could not load the cloud module.'));
+        document.head.appendChild(s);
+      });
+    }
+    return cloudPromise;
+  }
+
+  const cloudSession = () => {
+    try {
+      return JSON.parse(localStorage.getItem('spark.cloudSession')) || null;
+    } catch {
+      return null;
+    }
+  };
+  const saveCloudSession = (session) => {
+    if (session) localStorage.setItem('spark.cloudSession', JSON.stringify(session));
+    else localStorage.removeItem('spark.cloudSession');
+  };
 
   let ideaHandler = null;
 
@@ -275,6 +324,7 @@
       list: async () => readChats(),
       delete: async (id) => {
         writeChats(readChats().filter((e) => e.id !== id));
+        addTombstone('chat', id);
         return true;
       },
       restore: async (entry) => {
@@ -282,9 +332,11 @@
         const chats = readChats();
         if (!chats.some((c) => c.id === entry.id)) chats.unshift(entry);
         writeChats(chats);
+        clearTombstone('chat', entry.id);
         return true;
       },
       clear: async () => {
+        for (const chat of readChats()) addTombstone('chat', chat.id);
         writeChats([]);
         return true;
       },
@@ -314,20 +366,127 @@
       }
       return { ...ui, lastChatId: localStorage.getItem(lastChatKey) || '' };
     },
-    cloudStatus: async () => ({
-      configured: false,
-      signedIn: false,
-      desktopOnly: true,
-      lastSync: 0,
-      url: '',
-      anonKey: '',
-      email: ''
-    }),
-    setCloudConfig: async () => ({ ok: false, error: 'Cloud sync is desktop-only for now.' }),
-    cloudSignIn: async () => ({ ok: false, error: 'Cloud sync is desktop-only for now.' }),
-    cloudSignUp: async () => ({ ok: false, error: 'Cloud sync is desktop-only for now.' }),
-    cloudSignOut: async () => ({ ok: false, error: 'Cloud sync is desktop-only for now.' }),
-    cloudSync: async () => ({ ok: false, error: 'Cloud sync is desktop-only for now.' }),
+    cloudStatus: async () => {
+      const cfg = readConfig();
+      const session = cloudSession();
+      return {
+        configured: Boolean(cfg.cloud?.url && cfg.cloud?.anonKey),
+        signedIn: Boolean(session?.refreshToken),
+        email: session?.email || '',
+        url: cfg.cloud?.url || '',
+        anonKey: cfg.cloud?.anonKey || '',
+        lastSync: stateGet().lastCloudSync || 0
+      };
+    },
+    setCloudConfig: async ({ url, anonKey }) => {
+      const cfg = readConfig();
+      cfg.cloud = { url: String(url || '').trim(), anonKey: String(anonKey || '').trim() };
+      localStorage.setItem(configKey, JSON.stringify(cfg));
+      return { ok: true };
+    },
+    cloudSignIn: async ({ email, password }) => {
+      try {
+        const cloud = await loadCloud();
+        const cfg = readConfig();
+        if (!cfg.cloud?.url || !cfg.cloud?.anonKey)
+          return { ok: false, error: 'Set the Supabase URL and key first.' };
+        const session = await cloud.signIn({
+          url: cfg.cloud.url,
+          anonKey: cfg.cloud.anonKey,
+          email,
+          password
+        });
+        saveCloudSession(session);
+        return { ok: true, email: session.email };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    },
+    cloudSignUp: async ({ email, password }) => {
+      try {
+        const cloud = await loadCloud();
+        const cfg = readConfig();
+        if (!cfg.cloud?.url || !cfg.cloud?.anonKey)
+          return { ok: false, error: 'Set the Supabase URL and key first.' };
+        const result = await cloud.signUp({
+          url: cfg.cloud.url,
+          anonKey: cfg.cloud.anonKey,
+          email,
+          password
+        });
+        if (result.needsConfirmation) return { ok: true, message: result.message };
+        saveCloudSession(result.session);
+        return { ok: true, email: result.session.email };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    },
+    cloudSignOut: async () => {
+      saveCloudSession(null);
+      return { ok: true };
+    },
+    cloudSync: async () => {
+      try {
+        const cloud = await loadCloud();
+        const cfg = readConfig();
+        if (!cfg.cloud?.url || !cfg.cloud?.anonKey) {
+          return { ok: false, error: 'Cloud sync is not set up - add your Supabase URL and key.' };
+        }
+        let session = cloudSession();
+        if (!session?.refreshToken) return { ok: false, error: 'Sign in to cloud sync first.' };
+        if (!session.accessToken || Date.now() > (session.expiresAt || 0) - 60000) {
+          session = await cloud.refreshSession({
+            url: cfg.cloud.url,
+            anonKey: cfg.cloud.anonKey,
+            refreshToken: session.refreshToken
+          });
+          saveCloudSession(session);
+        }
+        const opts = {
+          url: cfg.cloud.url,
+          anonKey: cfg.cloud.anonKey,
+          accessToken: session.accessToken,
+          userId: session.userId
+        };
+        const [remoteChats, remoteBoard] = await Promise.all([
+          cloud.pullRows({ ...opts, table: 'chats' }),
+          cloud.pullRows({ ...opts, table: 'board_items' })
+        ]);
+        const tombstones = stateGet().tombstones || [];
+        let localBoard = [];
+        try {
+          localBoard = JSON.parse(localStorage.getItem('spark.board')) || [];
+        } catch {
+          localBoard = [];
+        }
+        const mergedChats = cloud.mergeEntities({
+          localList: readChats(),
+          remoteRows: remoteChats,
+          tombstones,
+          type: 'chat'
+        });
+        const mergedBoard = cloud.mergeEntities({
+          localList: localBoard,
+          remoteRows: remoteBoard,
+          tombstones,
+          type: 'board'
+        });
+        writeChats(mergedChats.merged);
+        localStorage.setItem('spark.board', JSON.stringify(mergedBoard.merged));
+        await cloud.pushRows({ ...opts, table: 'chats', rows: mergedChats.toPush });
+        await cloud.pushRows({ ...opts, table: 'board_items', rows: mergedBoard.toPush });
+        stateSet({
+          tombstones: [
+            ...mergedChats.tombstones.filter((t) => t.type === 'chat'),
+            ...mergedBoard.tombstones.filter((t) => t.type === 'board')
+          ],
+          lastCloudSync: Date.now()
+        });
+        return { ok: true, pushed: mergedChats.toPush.length + mergedBoard.toPush.length };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    },
     setState: async (patch) => {
       let ui = {};
       try {
@@ -400,6 +559,7 @@
       delete: async (id) => {
         const items = JSON.parse(localStorage.getItem('spark.board') || '[]').filter((it) => it.id !== id);
         localStorage.setItem('spark.board', JSON.stringify(items));
+        addTombstone('board', id);
         return true;
       },
       restore: async (item) => {
@@ -407,6 +567,7 @@
         const items = JSON.parse(localStorage.getItem('spark.board') || '[]');
         if (!items.some((it) => it.id === item.id)) items.unshift(item);
         localStorage.setItem('spark.board', JSON.stringify(items));
+        clearTombstone('board', item.id);
         return true;
       }
     },

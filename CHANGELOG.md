@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-21
+
+_Sync everywhere._
+
+### Added
+- Cloud sync in the web version: the browser build loads the same Supabase
+  client (`/cloud.js`) and can sign in, sync chats and the board, and keeps
+  tombstones - matching the desktop app.
+- The Cloud sync section is now available in the web settings (only the
+  data-folder shortcut stays desktop-only).
+
+### Changed
+- `lib/cloud.js` is environment-agnostic (Node and browser).
+
 ## [4.3.2] - 2026-12-21
 
 ### Changed

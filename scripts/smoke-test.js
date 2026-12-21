@@ -368,6 +368,11 @@ async function main() {
   assert.ok((await pageRes.text()).includes('<title>Spark</title>'));
   console.log('ok - web serves UI');
 
+  const cloudRes = await fetch('http://localhost:4124/cloud.js');
+  assert.strictEqual(cloudRes.status, 200);
+  assert.ok((await cloudRes.text()).includes('mergeEntities'));
+  console.log('ok - web serves cloud module');
+
   const genRes = await fetch('http://localhost:4124/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

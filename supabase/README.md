@@ -24,3 +24,5 @@ Notes:
   private.
 - To enable the opt-in community feedback, also run
   [`community.sql`](community.sql) and turn on the toggle in Settings.
+- The web version can sync too: sign in from the Cloud sync section in its
+  Settings (it loads the same client from the web server).

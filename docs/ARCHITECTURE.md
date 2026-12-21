@@ -65,7 +65,8 @@ Stored in Electron's `userData` folder (`%APPDATA%\Spark` on Windows):
 | `feedback.json` | Like/dislike ratings with their idea, flavor and topic |
 | `state.json` | Window bounds, sidebar width, last opened chat, cloud session, tombstones |
 
-Web builds keep chats, board and settings in `localStorage`.
+Web builds keep chats, board and settings in `localStorage`, and can sync
+through the same Supabase client (served to the browser at `/cloud.js`).
 
 ## IPC surface
 

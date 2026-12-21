@@ -18,7 +18,6 @@ document.addEventListener('keydown', (e) => {
   syncCreativity();
   if (!window.api.openDataFolder) {
     els.openData.hidden = true;
-    els.cloudSection.hidden = true;
     els.cfgCommunity.closest('.check').hidden = true;
   }
   await refreshHistory();
