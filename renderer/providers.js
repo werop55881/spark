@@ -133,9 +133,27 @@ async function saveProviderCard(p, { test = false } = {}) {
     document.getElementById('model-list').innerHTML = res.models
       .map((m) => `<option value="${esc(m)}"></option>`)
       .join('');
-    const current = card.querySelector('.pf-model').value.trim();
-    if (!current || !res.models.includes(current)) {
-      status.textContent = `Connection OK - "${current || '(empty)'}" is not a model id here, pick one from the Model suggestions`;
+
+    // A datalist filters by the current text, which makes it look empty when
+    // the field already contains a model id from another provider. Add a plain
+    // select as well so every model is always reachable.
+    const modelInput = card.querySelector('.pf-model');
+    let select = card.querySelector('.pf-model-select');
+    if (!select) {
+      select = document.createElement('select');
+      select.className = 'pf-model-select';
+      select.addEventListener('change', () => {
+        if (select.value) modelInput.value = select.value;
+      });
+      modelInput.insertAdjacentElement('afterend', select);
+    }
+    select.innerHTML =
+      '<option value="">Pick a model…</option>' +
+      res.models.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    const current = modelInput.value.trim();
+    if (res.models.includes(current)) select.value = current;
+    else {
+      status.textContent = `Connection OK. "${current || '(empty)'}" isn't a model here - pick one from the list under the Model field.`;
       status.className = 'conn-status pf-status bad';
       return;
     }

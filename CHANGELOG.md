@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.5.5] - 2026-12-20
+
+### Fixed
+- Model selection after Test connection: a model list now appears under the
+  Model field and fills it when chosen. The datalist alone could look empty
+  because browsers filter it by the text already in the field.
+
 ## [3.5.4] - 2026-12-20
 
 ### Changed

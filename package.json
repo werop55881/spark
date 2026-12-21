@@ -1,6 +1,6 @@
 {
   "name": "spark",
-  "version": "3.5.4",
+  "version": "3.5.5",
   "description": "LLM-powered idea generator for desktop and web",
   "private": true,
   "main": "main.js",
