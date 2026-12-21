@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [5.2.1] - 2026-12-21
+
+### Fixed
+- The tutorial dialog could be cut off in short windows: it now caps its height
+  and scrolls its body while keeping the navigation buttons visible.
+
 ## [5.2.0] - 2026-12-21
 
 _A guided first run._

@@ -1495,11 +1495,13 @@ button.clicked {
   flex-direction: column;
   gap: 14px;
   width: min(560px, 90vw);
+  max-height: min(640px, 88vh);
 }
 
 .tutorial h2 {
   margin: 0;
   font-size: 20px;
+  flex-shrink: 0;
 }
 
 .tutorial-body {
@@ -1509,7 +1511,10 @@ button.clicked {
   font-size: 14px;
   line-height: 1.55;
   color: var(--text-soft);
-  min-height: 180px;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .tutorial-body p {
