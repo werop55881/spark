@@ -1,0 +1,17 @@
+# Render Blueprint - deploy the Spark web app with one click.
+# In Render: New -> Blueprint -> connect this repository.
+services:
+  - type: web
+    name: spark-web
+    runtime: node
+    plan: free
+    buildCommand: echo "no build step - zero dependencies"
+    startCommand: node web/server.js
+    healthCheckPath: /
+    envVars:
+      - key: SPARK_BASE_URL
+        sync: false
+      - key: SPARK_MODEL
+        sync: false
+      - key: SPARK_API_KEY
+        sync: false

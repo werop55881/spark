@@ -78,14 +78,27 @@ a VPS…) and set the `SPARK_*` environment variables there.
 
 The web server has no npm dependencies, so any Node host works.
 
-**Render / Railway / Fly.io**
+**Render (one click)**
+
+1. Push this repository to GitHub (already done).
+2. On [render.com](https://render.com): **New → Blueprint**, connect the
+   `werop55881/spark` repository - Render reads `render.yaml` and creates the
+   `spark-web` service automatically.
+3. Optionally set `SPARK_BASE_URL`, `SPARK_MODEL` and `SPARK_API_KEY` in the
+   service's Environment tab (visitors can also bring their own key under
+   **Providers**).
+4. Open the service URL (like `https://spark-web.onrender.com`).
+
+Note: the free plan sleeps after inactivity, so the first visit after a while
+can take ~30-60 seconds to wake up.
+
+**Railway / Fly.io**
 
 1. Create a web service from this repository.
 2. Start command: `node web/server.js`
 3. Environment: `PORT` is usually provided by the host; optionally set
-   `SPARK_BASE_URL`, `SPARK_MODEL` and `SPARK_API_KEY` (the fallback key for
-   visitors who configure nothing).
-4. Deploy. Visitors can also bring their own key under **Providers**.
+   `SPARK_BASE_URL`, `SPARK_MODEL` and `SPARK_API_KEY`.
+4. Deploy.
 
 **Docker**
 
