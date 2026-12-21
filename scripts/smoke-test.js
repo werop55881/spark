@@ -544,6 +544,23 @@ async function main() {
   web2.kill();
   console.log('ok - web provider override');
 
+  // The server must start and answer even without SPARK_API_KEY.
+  const web3 = spawn(process.execPath, [path.join(ROOT, 'web', 'server.js')], {
+    env: { ...process.env, PORT: '4126', SPARK_API_KEY: '', SPARK_BASE_URL: 'http://localhost:4123/v1' },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  await new Promise((r) => setTimeout(r, 700));
+  const noKeyPage = await fetch('http://localhost:4126/');
+  assert.strictEqual(noKeyPage.status, 200);
+  const noKeyChat = await fetch('http://localhost:4126/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages: [{ role: 'user', content: 'hi' }] })
+  });
+  assert.strictEqual(noKeyChat.status, 500);
+  web3.kill();
+  console.log('ok - web without server key');
+
   web.kill();
   mock.close();
   console.log('\nALL SMOKE TESTS PASSED');

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [5.3.1] - 2026-12-21
+
+### Fixed
+- The web server crashed on startup when `SPARK_API_KEY` was not set (a
+  `provider` reference had leaked outside a request handler). It now starts and
+  asks visitors to bring their own key under Providers.
+- Added a smoke test for running the web server without a server key.
+
 ## [5.3.0] - 2026-12-21
 
 _Small screens, small extras._

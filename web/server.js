@@ -316,6 +316,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`Spark web running at http://localhost:${PORT}`);
-  if (!cfg.apiKey && !provider?.apiKey)
-    console.warn('Warning: SPARK_API_KEY is not set - generation will fail.');
+  if (!cfg.apiKey) {
+    console.warn('SPARK_API_KEY is not set - visitors need to bring their own API key in Providers.');
+  }
 });
