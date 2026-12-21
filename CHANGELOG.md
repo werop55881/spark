@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [4.3.2] - 2026-12-21
+
+### Changed
+- Dependency refresh: `npm audit fix` updated 8 transitive packages. The
+  remaining advisories are in build-time tooling (electron-builder's chain) or
+  electron-updater's nested semver; fixing those would mean downgrading.
+
 ## [4.3.1] - 2026-12-20
 
 ### Fixed
