@@ -10,6 +10,10 @@ const {
   parseDevelopment,
   buildPrototypePrompt,
   parsePrototype,
+  buildStoryboardPrompt,
+  parseStoryboard,
+  buildJudgePrompt,
+  parseVerdict,
   buildChatMessages,
   parseIdeas,
   makeLineParser,
@@ -507,6 +511,39 @@ ipcMain.handle('ideas:prototype', async (_e, { idea, development } = {}) => {
   }
 });
 
+// Expand an idea into a storyboard.
+ipcMain.handle('ideas:storyboard', async (_e, { idea, flavor } = {}) => {
+  try {
+    if (!idea?.title) throw new Error('Missing idea.');
+    const cfg = await activeConfig();
+    const full = await callLLM(cfg, {
+      messages: buildStoryboardPrompt({ idea, flavor }),
+      temperature: 0.8,
+      stream: false
+    });
+    return { ok: true, storyboard: parseStoryboard(full) };
+  } catch (err) {
+    return errorResult(err);
+  }
+});
+
+// Judge one tournament match, weighing the user's learned preferences.
+ipcMain.handle('ideas:judge', async (_e, { ideaA, ideaB, flavor } = {}) => {
+  try {
+    if (!ideaA?.title || !ideaB?.title) throw new Error('Two ideas are needed for a match.');
+    const cfg = await activeConfig();
+    const preferences = feedbackPreferences({ flavor, topic: `${ideaA.title} ${ideaB.title}` });
+    const full = await callLLM(cfg, {
+      messages: buildJudgePrompt({ ideaA, ideaB, flavor, preferences }),
+      temperature: 0.4,
+      stream: false
+    });
+    return { ok: true, verdict: parseVerdict(full) };
+  } catch (err) {
+    return errorResult(err);
+  }
+});
+
 // ---------- IPC: chats (history) ----------
 ipcMain.handle('history:list', () => store.readHistory());
 ipcMain.handle('history:delete', (_e, id) => {
@@ -593,6 +630,7 @@ ipcMain.handle('board:update', (_e, { id, patch } = {}) => {
     if (BOARD_STATUSES.includes(patch.status)) item.status = patch.status;
     if (typeof patch.notes === 'string') item.notes = patch.notes.slice(0, 5000);
     if (patch.development && typeof patch.development === 'object') item.development = patch.development;
+    if (patch.storyboard && typeof patch.storyboard === 'object') item.storyboard = patch.storyboard;
     if (typeof patch.prototype === 'string') item.prototype = patch.prototype.slice(0, 300000);
     if (Array.isArray(patch.tags)) {
       item.tags = patch.tags

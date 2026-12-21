@@ -41,6 +41,7 @@ function boardCardEl(item) {
       <h4>${esc(item.idea.title)}</h4>
       <div class="board-card-tools">
         <button class="icon-btn" data-develop title="Develop this idea" aria-label="Develop this idea">✎</button>
+        <button class="icon-btn" data-story title="Storyboard this idea" aria-label="Storyboard this idea">🎬</button>
         <button class="icon-btn" data-build title="Build a prototype" aria-label="Build a prototype">⚡</button>
         <button class="icon-btn" data-del title="Remove from board" aria-label="Remove from board">×</button>
       </div>
@@ -122,6 +123,13 @@ els.boardColumns.addEventListener('click', async (e) => {
     if (item) buildPrototype(item);
     return;
   }
+  const story = e.target.closest('[data-story]');
+  if (story) {
+    const card = story.closest('.board-card');
+    const item = boardItems.find((it) => it.id === card.dataset.id);
+    if (item) storyboardItem(item);
+    return;
+  }
   const del = e.target.closest('[data-del]');
   if (del) {
     const card = del.closest('.board-card');
@@ -174,6 +182,10 @@ const shuffle = (arr) =>
     .sort((a, b) => a[0] - b[0])
     .map(([, v]) => v);
 
+let aiJudge = false;
+let judging = false;
+let currentVerdict = null;
+
 els.boardTournament.addEventListener('click', () => {
   const picked = boardItems.filter((it) => selectedBoardIds.has(it.id));
   if (picked.length < 2) return;
@@ -186,6 +198,8 @@ els.boardTournament.addEventListener('click', () => {
     total: picked.length - 1,
     champion: null
   };
+  judging = false;
+  currentVerdict = null;
   els.tournamentDialog.showModal();
   nextMatch();
 });
@@ -206,6 +220,8 @@ function nextMatch() {
     return nextMatch();
   }
   tournament.match = [tournament.queue.shift(), tournament.queue.shift()];
+  currentVerdict = null;
+  judging = false;
   renderTournament();
 }
 
@@ -243,13 +259,62 @@ function renderTournament() {
     </div>
   `;
   const [a, b] = tournament.match;
-  els.tournamentMatch.innerHTML = `${contender(a, 0)}<div class="vs">VS</div>${contender(b, 1)}`;
+
+  let judgeHtml = '';
+  if (aiJudge) {
+    if (judging) {
+      judgeHtml = '<div class="judge-box muted">🤖 Judging…</div>';
+    } else if (currentVerdict) {
+      const winner = currentVerdict.winner === 'A' ? a : b;
+      judgeHtml = `
+        <div class="judge-box">
+          <div class="judge-pick">🤖 Picks <strong>${esc(winner.idea.title)}</strong></div>
+          ${currentVerdict.reason ? `<p>${esc(currentVerdict.reason)}</p>` : ''}
+          ${currentVerdict.compromise ? `<p class="judge-compromise">Trade-off: ${esc(currentVerdict.compromise)}</p>` : ''}
+          <div class="judge-actions">
+            <button class="mini-btn" data-accept>Accept</button>
+            <button class="mini-btn" data-override>Pick the other one</button>
+          </div>
+        </div>
+      `;
+    }
+  }
+  els.tournamentMatch.innerHTML = `${contender(a, 0)}<div class="vs">VS</div>${contender(b, 1)}${judgeHtml}`;
+  maybeJudge();
 }
 
+// Ask the model to judge the current match (weighing learned preferences).
+async function maybeJudge() {
+  if (!aiJudge || !tournament?.match || judging || currentVerdict) return;
+  judging = true;
+  renderTournament();
+  const [a, b] = tournament.match;
+  const res = await window.api.judge({ ideaA: a.idea, ideaB: b.idea, flavor: els.flavor.value });
+  judging = false;
+  if (res.ok) currentVerdict = res.verdict;
+  else toast(res.error || 'The judge failed', 'error');
+  renderTournament();
+}
+
+els.tournamentAi.addEventListener('change', () => {
+  aiJudge = els.tournamentAi.checked;
+  if (tournament) {
+    renderTournament();
+    maybeJudge();
+  }
+});
+
 els.tournamentMatch.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-pick]');
-  if (!btn || !tournament?.match) return;
-  tournament.winners.push(tournament.match[Number(btn.dataset.pick)]);
+  if (!tournament?.match) return;
+  const pick = e.target.closest('[data-pick]');
+  const accept = e.target.closest('[data-accept]');
+  const override = e.target.closest('[data-override]');
+  let side = null;
+  if (pick) side = Number(pick.dataset.pick);
+  else if (accept && currentVerdict) side = currentVerdict.winner === 'A' ? 0 : 1;
+  else if (override && currentVerdict) side = currentVerdict.winner === 'A' ? 1 : 0;
+  if (side === null) return;
+  tournament.winners.push(tournament.match[side]);
   tournament.played++;
   nextMatch();
 });

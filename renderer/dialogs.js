@@ -103,3 +103,66 @@ els.prototypeSave.addEventListener('click', () => {
   if (!prototypeHtml) return;
   exportAs('html', prototypeHtml, `spark-${slug(prototypeTarget?.idea.title || 'prototype')}.html`);
 });
+
+// ---------- Storyboard ----------
+let storyboardTarget = null;
+
+function renderStoryboard(sb) {
+  const section = (title, body) =>
+    body ? `<section class="dev-section"><h4>${title}</h4>${body}</section>` : '';
+  const chips = [sb.genre, sb.tone]
+    .filter(Boolean)
+    .map((x) => `<span class="tag" style="--h:${tagHue(x)}">${esc(x)}</span>`)
+    .join('');
+  const characters = sb.characters.length
+    ? `<ul>${sb.characters
+        .map(
+          (c) =>
+            `<li><strong>${esc(c.name)}</strong>${c.role ? ` - ${esc(c.role)}` : ''}${c.arc ? ` <em>(${esc(c.arc)})</em>` : ''}</li>`
+        )
+        .join('')}</ul>`
+    : '';
+  const scenes = sb.scenes.length
+    ? sb.scenes
+        .map(
+          (s) =>
+            `<div class="scene"><span class="scene-act">Act ${s.act}</span><strong>${esc(s.title)}</strong><p>${esc(s.beat)}</p></div>`
+        )
+        .join('')
+    : '';
+  els.storyboardBody.innerHTML = `
+    ${sb.logline ? `<p class="dev-pitch">${esc(sb.logline)}</p>` : ''}
+    ${chips ? `<div class="board-tags">${chips}</div>` : ''}
+    ${section('Characters', characters)}
+    ${section('Scenes', scenes)}
+    ${section('Themes', sb.themes.length ? `<ul>${sb.themes.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '')}
+    ${sb.openingLine ? `<blockquote class="opening-line">${esc(sb.openingLine)}</blockquote>` : ''}
+  `;
+}
+
+async function storyboardItem(item, force = false) {
+  storyboardTarget = item;
+  els.storyboardTitle.textContent = item.idea.title;
+  if (!els.storyboardDialog.open) els.storyboardDialog.showModal();
+  if (item.storyboard && !force) {
+    renderStoryboard(item.storyboard);
+    return;
+  }
+  els.storyboardBody.innerHTML = '<p class="empty-state">Storyboarding…</p>';
+  els.storyboardRedo.disabled = true;
+  const res = await window.api.storyboard({ idea: item.idea, flavor: 'story' });
+  els.storyboardRedo.disabled = false;
+  if (!res.ok) {
+    els.storyboardBody.innerHTML = `<p class="error">${esc(res.error)}</p>`;
+    return;
+  }
+  item.storyboard = res.storyboard;
+  await window.api.board.update({ id: item.id, patch: { storyboard: res.storyboard } });
+  renderStoryboard(res.storyboard);
+}
+
+els.storyboardRedo.addEventListener('click', () => {
+  if (storyboardTarget) storyboardItem(storyboardTarget, true);
+});
+
+els.storyboardClose.addEventListener('click', () => els.storyboardDialog.close());

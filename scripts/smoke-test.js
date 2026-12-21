@@ -18,6 +18,8 @@ const {
   buildDevelopPrompt,
   parseDevelopment,
   parsePrototype,
+  parseStoryboard,
+  parseVerdict,
   friendlyError
 } = require(path.join(ROOT, 'lib', 'llm.js'));
 const { createStore } = require(path.join(ROOT, 'lib', 'store.js'));
@@ -77,6 +79,22 @@ const mock = http.createServer((req, res) => {
       }
       if (JSON.stringify(reqJson.messages || []).includes('short title')) {
         return res.end(JSON.stringify({ choices: [{ message: { content: 'Mock Title' } }] }));
+      }
+      if (JSON.stringify(reqJson.messages || []).includes('story developer')) {
+        const sb = {
+          logline: 'L',
+          genre: 'G',
+          tone: 'T',
+          characters: [{ name: 'N', role: 'R', arc: 'A' }],
+          scenes: [{ act: 2, title: 'S', beat: 'B' }],
+          themes: ['th'],
+          openingLine: 'O'
+        };
+        return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(sb) } }] }));
+      }
+      if (JSON.stringify(reqJson.messages || []).includes('judging a match')) {
+        const verdict = { winner: 'A', reason: 'R', compromise: 'C' };
+        return res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(verdict) } }] }));
       }
       return res.end(JSON.stringify({ choices: [{ message: { content: JSONL } }] }));
     }
@@ -166,6 +184,33 @@ async function main() {
   assert.ok(proto.includes('<h1>Hi</h1>'));
   assert.throws(() => parsePrototype('no html here'), /no prototype/);
   console.log('ok - prototype parse');
+
+  // 3f. Storyboard parse
+  const sb = parseStoryboard(
+    '```json\n' +
+      JSON.stringify({
+        logline: 'L',
+        genre: 'G',
+        tone: 'T',
+        characters: [{ name: 'N', role: 'R', arc: 'A' }],
+        scenes: [{ act: 2, title: 'S', beat: 'B' }],
+        themes: ['th'],
+        openingLine: 'O'
+      }) +
+      '\n```'
+  );
+  assert.strictEqual(sb.characters[0].name, 'N');
+  assert.strictEqual(sb.scenes[0].act, 2);
+  assert.deepStrictEqual(sb.themes, ['th']);
+  console.log('ok - storyboard parse');
+
+  // 3g. Judge verdict parse
+  const verdict = parseVerdict(
+    '```json\n' + JSON.stringify({ winner: 'a', reason: 'R', compromise: 'C' }) + '\n```'
+  );
+  assert.strictEqual(verdict.winner, 'A');
+  assert.strictEqual(verdict.compromise, 'C');
+  console.log('ok - judge verdict parse');
 
   // 3f. Friendly errors
   const mismatch = friendlyError(
@@ -423,6 +468,24 @@ async function main() {
   const protoData = await protoRes.json();
   assert.ok(protoData.html?.includes('<h1>Proto</h1>'));
   console.log('ok - web prototype');
+
+  const sbRes = await fetch('http://localhost:4124/api/storyboard', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idea: IDEAS[0] })
+  });
+  const sbData = await sbRes.json();
+  assert.strictEqual(sbData.storyboard.logline, 'L');
+  console.log('ok - web storyboard');
+
+  const judgeRes = await fetch('http://localhost:4124/api/judge', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ideaA: IDEAS[0], ideaB: IDEAS[1] })
+  });
+  const judgeData = await judgeRes.json();
+  assert.strictEqual(judgeData.verdict.winner, 'A');
+  console.log('ok - web judge');
 
   const titleRes = await fetch('http://localhost:4124/api/title', {
     method: 'POST',

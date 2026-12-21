@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-21
+
+_Stories and a judging eye._
+
+### Added
+- Storyboard: the 🎬 button on a board card turns an idea into a logline,
+  genre/tone, characters with arcs, scenes grouped by act, themes and an
+  opening line. Saved on the card; Redo regenerates. Web endpoint `/api/storyboard`.
+- AI-judged tournament: a "🤖 AI judge" toggle lets the model weigh each match -
+  favoring your learned preferences - and shows its pick with a reason and the
+  **trade-off** of the losing idea. Accept or override by hand. Web endpoint `/api/judge`.
+
 ## [4.4.0] - 2026-12-21
 
 _Sync everywhere._

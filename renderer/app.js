@@ -74,6 +74,7 @@ const els = {
   tournamentDialog: $('#tournament-dialog'),
   tournamentMatch: $('#tournament-match'),
   tournamentProgress: $('#tournament-progress'),
+  tournamentAi: $('#tournament-ai'),
   tournamentCancel: $('#tournament-cancel'),
   developDialog: $('#develop-dialog'),
   developTitle: $('#develop-title'),
@@ -85,7 +86,12 @@ const els = {
   prototypeFrame: $('#prototype-frame'),
   prototypeRebuild: $('#prototype-rebuild'),
   prototypeSave: $('#prototype-save'),
-  prototypeClose: $('#prototype-close')
+  prototypeClose: $('#prototype-close'),
+  storyboardDialog: $('#storyboard-dialog'),
+  storyboardTitle: $('#storyboard-title'),
+  storyboardBody: $('#storyboard-body'),
+  storyboardRedo: $('#storyboard-redo'),
+  storyboardClose: $('#storyboard-close')
 };
 
 const FIRST_PLACEHOLDER = 'e.g. cozy video games, sustainable packaging, sci-fi short stories…';

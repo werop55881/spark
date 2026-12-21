@@ -16,6 +16,10 @@ const {
   parseDevelopment,
   buildPrototypePrompt,
   parsePrototype,
+  buildStoryboardPrompt,
+  parseStoryboard,
+  buildJudgePrompt,
+  parseVerdict,
   buildChatMessages,
   parseIdeas,
   makeLineParser,
@@ -220,6 +224,37 @@ async function handleTitle(req, res) {
   }
 }
 
+async function handleStoryboard(req, res) {
+  try {
+    const { idea, flavor } = await readBody(req);
+    if (!idea?.title) return sendJson(res, 400, { error: 'Missing idea.' });
+    const full = await callLLM(cfg, {
+      messages: buildStoryboardPrompt({ idea, flavor }),
+      temperature: 0.8,
+      stream: false
+    });
+    sendJson(res, 200, { storyboard: parseStoryboard(full) });
+  } catch (err) {
+    sendJson(res, 500, { error: friendlyError(err, cfg) });
+  }
+}
+
+async function handleJudge(req, res) {
+  try {
+    const { ideaA, ideaB, flavor, preferences } = await readBody(req);
+    if (!ideaA?.title || !ideaB?.title)
+      return sendJson(res, 400, { error: 'Two ideas are needed for a match.' });
+    const full = await callLLM(cfg, {
+      messages: buildJudgePrompt({ ideaA, ideaB, flavor, preferences }),
+      temperature: 0.4,
+      stream: false
+    });
+    sendJson(res, 200, { verdict: parseVerdict(full) });
+  } catch (err) {
+    sendJson(res, 500, { error: friendlyError(err, cfg) });
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     // The browser build loads the shared Supabase client from here.
@@ -233,6 +268,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && req.url === '/api/remix') return await handleRemix(req, res);
     if (req.method === 'POST' && req.url === '/api/develop') return await handleDevelop(req, res);
     if (req.method === 'POST' && req.url === '/api/prototype') return await handlePrototype(req, res);
+    if (req.method === 'POST' && req.url === '/api/storyboard') return await handleStoryboard(req, res);
+    if (req.method === 'POST' && req.url === '/api/judge') return await handleJudge(req, res);
     if (req.method === 'POST' && req.url === '/api/title') return await handleTitle(req, res);
     if (req.method === 'GET') return serveStatic(req, res);
     res.writeHead(405);

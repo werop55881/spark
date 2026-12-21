@@ -177,6 +177,7 @@
       <div class="tournament">
         <div class="tournament-head">
           <h2>🏆 Idea Tournament</h2>
+          <label class="check judge-toggle"><input id="tournament-ai" type="checkbox" /> 🤖 AI judge</label>
           <span id="tournament-progress" class="muted"></span>
         </div>
         <div id="tournament-match" class="tournament-match"></div>
@@ -216,6 +217,20 @@
           <button id="prototype-rebuild" class="ghost-btn">Rebuild</button>
           <button id="prototype-save" class="ghost-btn">Save .html</button>
           <button id="prototype-close" class="primary-btn">Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="storyboard-dialog">
+      <div class="develop">
+        <div class="develop-head">
+          <h2>🎬 Storyboard</h2>
+          <span id="storyboard-title" class="muted"></span>
+        </div>
+        <div id="storyboard-body" class="develop-body"></div>
+        <div class="dialog-actions">
+          <button id="storyboard-redo" class="ghost-btn">Redo</button>
+          <button id="storyboard-close" class="primary-btn">Close</button>
         </div>
       </div>
     </dialog>

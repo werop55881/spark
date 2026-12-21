@@ -320,6 +320,34 @@
         return { ok: false, error: err.message };
       }
     },
+    storyboard: async (payload) => {
+      try {
+        const res = await fetch('/api/storyboard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) return { ok: false, error: data.error || res.statusText };
+        return { ok: true, storyboard: data.storyboard };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    },
+    judge: async (payload) => {
+      try {
+        const res = await fetch('/api/judge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) return { ok: false, error: data.error || res.statusText };
+        return { ok: true, verdict: data.verdict };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    },
     history: {
       list: async () => readChats(),
       delete: async (id) => {
@@ -539,6 +567,7 @@
         if (['spark', 'exploring', 'building', 'parked'].includes(patch.status)) item.status = patch.status;
         if (typeof patch.notes === 'string') item.notes = patch.notes.slice(0, 5000);
         if (patch.development && typeof patch.development === 'object') item.development = patch.development;
+        if (patch.storyboard && typeof patch.storyboard === 'object') item.storyboard = patch.storyboard;
         if (typeof patch.prototype === 'string') item.prototype = patch.prototype.slice(0, 300000);
         if (Array.isArray(patch.tags)) {
           item.tags = patch.tags

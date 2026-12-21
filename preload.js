@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('api', {
   remix: (payload) => ipcRenderer.invoke('ideas:remix', payload),
   develop: (payload) => ipcRenderer.invoke('ideas:develop', payload),
   prototype: (payload) => ipcRenderer.invoke('ideas:prototype', payload),
+  storyboard: (payload) => ipcRenderer.invoke('ideas:storyboard', payload),
+  judge: (payload) => ipcRenderer.invoke('ideas:judge', payload),
   onIdea: (cb) => {
     ipcRenderer.on('ideas:idea', (_e, data) => cb(data));
   },
