@@ -1490,26 +1490,26 @@ button.clicked {
 
 /* ---------- Tutorial ---------- */
 .tutorial {
-  padding: 24px;
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  width: min(560px, 90vw);
-  max-height: min(640px, 88vh);
+  gap: 10px;
+  width: min(620px, 92vw);
+  max-height: 88vh;
 }
 
 .tutorial h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   flex-shrink: 0;
 }
 
 .tutorial-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 1.55;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--text-soft);
   min-height: 0;
   flex: 1;

@@ -4,45 +4,44 @@
 const TUTORIAL_STEPS = [
   {
     title: 'Welcome to Spark ✦',
-    body: `<p>Spark turns a topic into a batch of ideas - then helps you keep, shape and build the good ones.</p>
-      <p class="muted">Everything stays on this machine unless you turn on cloud sync.</p>`
+    body: `<p>Spark turns a topic into ideas - then helps you keep, shape and build the good ones.</p>
+      <p class="muted">Everything stays on this machine unless you enable cloud sync.</p>`
   },
   {
     title: 'Connect a model',
-    body: `<p>Spark needs an AI provider to generate ideas.</p>
+    body: `<p>Spark needs an AI provider:</p>
       <ul>
         <li>Open <strong>Providers</strong></li>
-        <li>Add a Base URL, e.g. <code>https://api.groq.com/openai/v1</code></li>
-        <li>Pick a model and paste your API key - keys are encrypted on this machine</li>
+        <li>Set a Base URL, e.g. <code>https://api.groq.com/openai/v1</code></li>
+        <li>Pick a model and paste your API key - encrypted on this machine</li>
       </ul>`,
     action: { label: 'Open Providers', run: () => switchView('providers') }
   },
   {
     title: 'Generate ideas',
-    body: `<p>On <strong>Chats</strong>, type a topic and hit <strong>Send</strong>.</p>
+    body: `<p>Type a topic on <strong>Chats</strong> and hit <strong>Send</strong>.</p>
       <ul>
-        <li>Follow up in the same thread: <em>"make #2 cozier"</em></li>
-        <li><strong>Enter</strong> sends, <strong>Shift+Enter</strong> makes a new line</li>
+        <li>Follow up in the thread: <em>"make #2 cozier"</em></li>
+        <li><strong>Enter</strong> sends, <strong>Shift+Enter</strong> adds a line</li>
         <li><strong>Ctrl+N</strong> starts a new chat</li>
       </ul>`
   },
   {
     title: 'Organize on the Board',
-    body: `<p>Click 📌 on any idea to pin it to the <strong>Board</strong>.</p>
+    body: `<p>📌 pins ideas to the <strong>Board</strong>.</p>
       <ul>
-        <li>Drag cards between <em>Spark → Exploring → Building → Parked</em></li>
-        <li>Tag, search and leave notes on each card</li>
+        <li>Drag cards: <em>Spark → Exploring → Building → Parked</em></li>
+        <li>Tag, search and add notes</li>
         <li>Double-click a title or pitch to edit it</li>
       </ul>`
   },
   {
     title: 'Go deeper',
-    body: `<p>Each board card can grow:</p>
+    body: `<p>On a board card:</p>
       <ul>
-        <li>✎ develop it into a plan</li>
-        <li>🎬 storyboard it</li>
-        <li>⚡ build a working prototype, then refine it</li>
-        <li>Select two cards to <strong>Remix</strong> them, or run a <strong>Tournament</strong> - with an optional AI judge</li>
+        <li>✎ develop it into a plan, 🎬 storyboard it, ⚡ build a prototype (refine it after)</li>
+        <li>Select two cards to <strong>Remix</strong> them</li>
+        <li>Run a <strong>Tournament</strong> - optionally with an AI judge</li>
       </ul>`
   },
   {
@@ -51,8 +50,7 @@ const TUTORIAL_STEPS = [
       <ul>
         <li>★ favorites and search in the sidebar</li>
         <li>Share a chat or board as HTML or a link</li>
-        <li>Back up or import everything in Settings</li>
-        <li>Cloud sync across devices (optional)</li>
+        <li>Back up everything in Settings, or sync across devices</li>
       </ul>
       <p class="muted">Reopen this tour anytime from Settings.</p>`
   }

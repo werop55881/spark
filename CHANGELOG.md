@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [5.2.2] - 2026-12-21
+
+### Changed
+- The tutorial is more compact (shorter copy, tighter layout) so every step fits
+  without scrolling in a normal window.
+
 ## [5.2.1] - 2026-12-21
 
 ### Fixed
