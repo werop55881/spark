@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [3.5.3] - 2026-12-20
+
+### Fixed
+- API keys were sent as `[object Object]` because `safeStorage.decryptStringAsync`
+  resolves to `{ result }` - the decrypted string is now used.
+- Encrypt/decrypt now use the async safeStorage APIs (the sync ones are deprecated).
+- 401 errors now name the likely provider mismatch (e.g. a Groq key with an OpenAI Base URL).
+
 ## [3.5.2] - 2026-12-20
 
 _Smoother everywhere._

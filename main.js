@@ -24,14 +24,22 @@ store.migrateConfigFrom(path.join(path.dirname(store.dir), 'Idea Generator', 'co
 // ---------- Provider config ----------
 // API keys are encrypted with the OS credential protection when available
 // and never leave the main process in plain text.
-function encryptSecret(plain) {
+async function encryptSecret(plain) {
   if (!plain) return '';
   try {
-    if (safeStorage.isEncryptionAvailable()) return safeStorage.encryptString(plain).toString('base64');
+    const available =
+      typeof safeStorage.isAsyncEncryptionAvailable === 'function'
+        ? await safeStorage.isAsyncEncryptionAvailable()
+        : safeStorage.isEncryptionAvailable();
+    if (!available) return '';
+    const buf =
+      typeof safeStorage.encryptStringAsync === 'function'
+        ? await safeStorage.encryptStringAsync(plain)
+        : Buffer.from(safeStorage.encryptString(plain));
+    return buf.toString('base64');
   } catch {
-    // fall through to plaintext
+    return '';
   }
-  return '';
 }
 
 async function revealSecret(profile) {
@@ -40,7 +48,8 @@ async function revealSecret(profile) {
     try {
       const buf = Buffer.from(profile.apiKeyEnc, 'base64');
       if (typeof safeStorage.decryptStringAsync === 'function') {
-        return await safeStorage.decryptStringAsync(buf);
+        const { result } = await safeStorage.decryptStringAsync(buf);
+        return result || '';
       }
       return safeStorage.decryptString(buf);
     } catch {
@@ -62,12 +71,12 @@ async function activeConfig() {
 }
 
 // Move plaintext keys into OS-protected storage.
-function protectStoredKeys() {
+async function protectStoredKeys() {
   const cfg = store.readConfig();
   let changed = false;
   for (const p of cfg.profiles) {
     if (p.apiKey && !p.apiKeyEnc) {
-      const enc = encryptSecret(p.apiKey);
+      const enc = await encryptSecret(p.apiKey);
       if (enc) {
         p.apiKeyEnc = enc;
         delete p.apiKey;
@@ -301,27 +310,42 @@ ipcMain.handle('config:get', () => {
     }))
   };
 });
-ipcMain.handle('config:set', (_e, incoming) => {
+ipcMain.handle('config:set', async (_e, incoming) => {
   const current = store.readConfig();
   const existing = new Map(current.profiles.map((p) => [p.id, p]));
-  const profiles = (incoming.profiles || []).map((p) => {
-    const old = existing.get(p.id);
-    const next = { id: p.id, name: p.name, baseUrl: p.baseUrl, model: p.model };
-    const newKey = typeof p.apiKey === 'string' ? p.apiKey.trim() : '';
-    if (newKey) {
-      const enc = encryptSecret(newKey);
-      if (enc) next.apiKeyEnc = enc;
-      else next.apiKey = newKey;
-    } else if (old?.apiKeyEnc) {
-      next.apiKeyEnc = old.apiKeyEnc;
-    } else if (old?.apiKey) {
-      next.apiKey = old.apiKey;
-    }
-    return next;
-  });
+  const profiles = await Promise.all(
+    (incoming.profiles || []).map(async (p) => {
+      const old = existing.get(p.id);
+      const next = { id: p.id, name: p.name, baseUrl: p.baseUrl, model: p.model };
+      const newKey = typeof p.apiKey === 'string' ? p.apiKey.trim() : '';
+      if (newKey) {
+        const enc = await encryptSecret(newKey);
+        if (enc) next.apiKeyEnc = enc;
+        else next.apiKey = newKey;
+      } else if (old?.apiKeyEnc) {
+        next.apiKeyEnc = old.apiKeyEnc;
+      } else if (old?.apiKey) {
+        next.apiKey = old.apiKey;
+      }
+      return next;
+    })
+  );
   store.writeConfig({ ...incoming, profiles });
   return true;
 });
+// A key prefix that contradicts the Base URL host is a very common mistake.
+function providerMismatchHint(baseUrl, apiKey) {
+  const base = String(baseUrl || '');
+  const key = String(apiKey || '');
+  if (key.startsWith('gsk_') && /api\.openai\.com/.test(base)) {
+    return ' This looks like a Groq key - set Base URL to https://api.groq.com/openai/v1.';
+  }
+  if (key.startsWith('sk-') && !key.startsWith('sk-ant') && /api\.groq\.com/.test(base)) {
+    return ' This looks like an OpenAI key - set Base URL to https://api.openai.com/v1.';
+  }
+  return '';
+}
+
 ipcMain.handle('config:test', async () => {
   const cfg = await activeConfig();
   if (!cfg.apiKey) return { ok: false, error: 'No API key set.' };
@@ -338,7 +362,7 @@ ipcMain.handle('config:test', async () => {
       }
       const hint =
         res.status === 401 || res.status === 403
-          ? ' - check that the API key belongs to the provider in Base URL.'
+          ? ` - check that the API key belongs to the provider in Base URL.${providerMismatchHint(cfg.baseUrl, cfg.apiKey)}`
           : '';
       return { ok: false, error: `HTTP ${res.status} from ${url}${detail ? ` (${detail})` : ''}${hint}` };
     }
@@ -671,8 +695,8 @@ ipcMain.handle('menu:show', (event, payload = {}) => {
 });
 
 // ---------- Lifecycle ----------
-app.whenReady().then(() => {
-  protectStoredKeys();
+app.whenReady().then(async () => {
+  await protectStoredKeys();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
