@@ -14,7 +14,7 @@
     "format:check": "prettier --check .",
     "icon": "node scripts/make-icon.js",
     "pack": "electron-builder --win --dir",
-    "dist:linux": "electron-builder --linux AppImage",
+    "dist:linux": "electron-builder --linux AppImage --publish never",
     "dist": "electron-builder --win && node scripts/archive-release.js"
   },
   "author": "werop",
