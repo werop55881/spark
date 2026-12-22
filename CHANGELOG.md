@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [5.3.2] - 2026-12-21
+
+### Fixed
+- Phone layout: the chat column scrolls as a whole (the controls panel could be
+  taller than the screen), the composer sticks to the bottom, and the page uses
+  the dynamic viewport height.
+- Auto-scroll after new ideas works in both layouts (scrolls the last item into view).
+- The web server's "no API key" message now points to the Providers tab instead
+  of only mentioning `SPARK_API_KEY`.
+
 ## [5.3.1] - 2026-12-21
 
 ### Fixed

@@ -262,7 +262,9 @@ function renderChat(chat) {
 }
 
 function scrollToBottom() {
-  els.results.scrollTop = els.results.scrollHeight;
+  const last = els.results.lastElementChild;
+  if (last) last.scrollIntoView({ block: 'end' });
+  else els.results.scrollTop = els.results.scrollHeight;
 }
 
 window.api.onIdea(({ idea, index }) => {

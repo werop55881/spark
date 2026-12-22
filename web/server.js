@@ -105,7 +105,9 @@ async function handleChat(req, res) {
     await readBody(req);
   if (!Array.isArray(messages) || !messages.length) return sendJson(res, 400, { error: 'Missing messages.' });
   if (!cfg.apiKey && !provider?.apiKey)
-    return sendJson(res, 500, { error: 'Server has no SPARK_API_KEY configured.' });
+    return sendJson(res, 500, {
+      error: 'No API key - add one in Providers (or ask the server admin to set SPARK_API_KEY).'
+    });
 
   res.writeHead(200, {
     'Content-Type': 'application/x-ndjson',
@@ -216,7 +218,9 @@ async function handleTitle(req, res) {
   try {
     const { firstMessage, ideas, provider } = await readBody(req);
     if (!cfg.apiKey && !provider?.apiKey)
-      return sendJson(res, 500, { error: 'Server has no SPARK_API_KEY configured.' });
+      return sendJson(res, 500, {
+        error: 'No API key - add one in Providers (or ask the server admin to set SPARK_API_KEY).'
+      });
     const text = await callLLM(providerCfg(provider), {
       messages: [
         {

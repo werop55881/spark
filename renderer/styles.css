@@ -1735,6 +1735,33 @@ dialog::backdrop {
     padding: 12px;
   }
 
+  /* Let the whole chat column scroll on phones (the controls panel can be
+     taller than the screen). */
+  main {
+    overflow-y: auto;
+  }
+
+  .results {
+    flex: none;
+    overflow: visible;
+  }
+
+  .composer {
+    position: sticky;
+    bottom: 0;
+    background: var(--bg);
+    padding: 8px 0;
+  }
+
+  .sidebar {
+    max-height: 24vh;
+  }
+
+  html,
+  body {
+    height: 100dvh;
+  }
+
   .board-columns {
     display: flex;
     overflow-x: auto;
