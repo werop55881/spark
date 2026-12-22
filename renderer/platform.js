@@ -41,6 +41,11 @@
   const uuid = () =>
     (crypto.randomUUID && crypto.randomUUID()) || `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
+  // Installable app (PWA) when served over http(s).
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
   // ---- UI state (tombstones, cloud session) ----
   const stateGet = () => {
     try {

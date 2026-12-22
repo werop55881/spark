@@ -1,8 +1,9 @@
 {
   "name": "spark",
-  "version": "5.3.2",
+  "version": "5.4.0",
   "description": "LLM-powered idea generator for desktop and web",
   "private": true,
+  "desktopName": "spark.desktop",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -13,6 +14,7 @@
     "format:check": "prettier --check .",
     "icon": "node scripts/make-icon.js",
     "pack": "electron-builder --win --dir",
+    "dist:linux": "electron-builder --linux AppImage",
     "dist": "electron-builder --win && node scripts/archive-release.js"
   },
   "author": "werop",
@@ -56,6 +58,14 @@
         "portable",
         "nsis"
       ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "syncDesktopName": true
     },
     "nsis": {
       "artifactName": "Spark-Setup-${version}.exe"

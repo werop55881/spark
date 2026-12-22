@@ -429,6 +429,13 @@ async function main() {
   assert.ok((await cloudRes.text()).includes('mergeEntities'));
   console.log('ok - web serves cloud module');
 
+  const manifestRes = await fetch('http://localhost:4124/manifest.webmanifest');
+  assert.strictEqual(manifestRes.status, 200);
+  assert.strictEqual((await manifestRes.json()).short_name, 'Spark');
+  assert.strictEqual((await fetch('http://localhost:4124/sw.js')).status, 200);
+  assert.strictEqual((await fetch('http://localhost:4124/icon-192.png')).status, 200);
+  console.log('ok - web PWA assets');
+
   const genRes = await fetch('http://localhost:4124/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

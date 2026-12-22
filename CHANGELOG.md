@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/):
 
 ## [Unreleased]
 
+## [5.4.0] - 2026-12-21
+
+_Installable everywhere._
+
+### Added
+- PWA support: a web manifest, 192/512 icons, theme colors and a service worker
+  with an offline shell - the web app can be installed on Android and iOS
+  ("Add to Home Screen").
+- Linux build target (AppImage) plus a GitHub Actions workflow that builds it on
+  Ubuntu (AppImage cannot be built from Windows) and attaches it to the release.
+
 ## [5.3.2] - 2026-12-21
 
 ### Fixed

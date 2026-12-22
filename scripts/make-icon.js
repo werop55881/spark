@@ -1,11 +1,9 @@
-// Renders build/icon.png procedurally: amber sparkle on a dark rounded square.
+// Renders Spark's app icon procedurally: amber sparkle on a dark rounded square.
 // Zero dependencies - raw RGBA pixels encoded to PNG with node:zlib.
+// Writes build/icon.png (512) plus the PWA icons in renderer/.
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
-
-const SIZE = 512;
-const SS = 2; // supersampling factor for anti-aliasing
 
 // ---- color helpers ----
 const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -59,35 +57,6 @@ function shade(nx, ny) {
   return rgb;
 }
 
-// ---- render ----
-const pixels = Buffer.alloc(SIZE * SIZE * 4);
-for (let py = 0; py < SIZE; py++) {
-  for (let px = 0; px < SIZE; px++) {
-    let r = 0,
-      g = 0,
-      b = 0,
-      a = 0;
-    for (let sy = 0; sy < SS; sy++) {
-      for (let sx = 0; sx < SS; sx++) {
-        const x = ((px + (sx + 0.5) / SS) / SIZE) * 2 - 1;
-        const y = ((py + (sy + 0.5) / SS) / SIZE) * 2 - 1;
-        const inside = smoothstep(1.02, 0.98, bgField(x, y));
-        const [cr, cg, cb] = shade(x, y);
-        r += cr * inside;
-        g += cg * inside;
-        b += cb * inside;
-        a += inside;
-      }
-    }
-    const n = SS * SS;
-    const o = (py * SIZE + px) * 4;
-    pixels[o] = Math.round(r / n);
-    pixels[o + 1] = Math.round(g / n);
-    pixels[o + 2] = Math.round(b / n);
-    pixels[o + 3] = Math.round((a / n) * 255);
-  }
-}
-
 // ---- PNG encode ----
 const crcTable = (() => {
   const t = new Uint32Array(256);
@@ -98,11 +67,13 @@ const crcTable = (() => {
   }
   return t;
 })();
+
 function crc32(buf) {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
+
 function chunk(type, data) {
   const len = Buffer.alloc(4);
   len.writeUInt32BE(data.length);
@@ -112,24 +83,63 @@ function chunk(type, data) {
   return Buffer.concat([len, body, crc]);
 }
 
-const ihdr = Buffer.alloc(13);
-ihdr.writeUInt32BE(SIZE, 0);
-ihdr.writeUInt32BE(SIZE, 4);
-ihdr[8] = 8; // bit depth
-ihdr[9] = 6; // RGBA
-const raw = Buffer.alloc(SIZE * (SIZE * 4 + 1));
-for (let y = 0; y < SIZE; y++) {
-  raw[y * (SIZE * 4 + 1)] = 0; // filter: none
-  pixels.copy(raw, y * (SIZE * 4 + 1) + 1, y * SIZE * 4, (y + 1) * SIZE * 4);
-}
-const png = Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  chunk('IHDR', ihdr),
-  chunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
-  chunk('IEND', Buffer.alloc(0))
-]);
+function makePng(size) {
+  const SS = 2; // supersampling for anti-aliasing
+  const pixels = Buffer.alloc(size * size * 4);
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      for (let sy = 0; sy < SS; sy++) {
+        for (let sx = 0; sx < SS; sx++) {
+          const x = ((px + (sx + 0.5) / SS) / size) * 2 - 1;
+          const y = ((py + (sy + 0.5) / SS) / size) * 2 - 1;
+          const inside = smoothstep(1.02, 0.98, bgField(x, y));
+          const [cr, cg, cb] = shade(x, y);
+          r += cr * inside;
+          g += cg * inside;
+          b += cb * inside;
+          a += inside;
+        }
+      }
+      const n = SS * SS;
+      const o = (py * size + px) * 4;
+      pixels[o] = Math.round(r / n);
+      pixels[o + 1] = Math.round(g / n);
+      pixels[o + 2] = Math.round(b / n);
+      pixels[o + 3] = Math.round((a / n) * 255);
+    }
+  }
 
-const out = path.join(__dirname, '..', 'build', 'icon.png');
-fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, png);
-console.log(`Wrote ${out} (${png.length} bytes)`);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr[8] = 8; // bit depth
+  ihdr[9] = 6; // RGBA
+  const raw = Buffer.alloc(size * (size * 4 + 1));
+  for (let y = 0; y < size; y++) {
+    raw[y * (size * 4 + 1)] = 0; // filter: none
+    pixels.copy(raw, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+const outputs = [
+  [512, path.join(__dirname, '..', 'build', 'icon.png')],
+  [512, path.join(__dirname, '..', 'renderer', 'icon-512.png')],
+  [192, path.join(__dirname, '..', 'renderer', 'icon-192.png')]
+];
+
+for (const [size, out] of outputs) {
+  const png = makePng(size);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, png);
+  console.log(`Wrote ${out} (${size}px, ${png.length} bytes)`);
+}
